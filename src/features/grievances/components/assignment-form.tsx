@@ -1,4 +1,5 @@
 "use client";
+import { errorLabel } from "@/i18n/labels";
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -33,7 +34,7 @@ export function AssignmentForm({
   groOptions: Option[];
   departmentOptions: Option[];
 }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const router = useRouter();
   const [assignedGroId, setAssignedGroId] = useState("");
   const [departmentId, setDepartmentId] = useState("");
@@ -67,12 +68,16 @@ export function AssignmentForm({
       });
       const json = await response.json();
       if (!response.ok || !json.success) {
-        throw new Error(json.error?.message ?? "Failed to assign grievance.");
+        throw new Error(errorLabel(json.error?.code, locale));
       }
       setReason("");
       router.refresh();
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Failed to assign grievance.");
+      setError(
+        submitError instanceof Error && submitError.name === "Error"
+          ? submitError.message
+          : errorLabel("INTERNAL_ERROR", locale),
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -88,9 +93,13 @@ export function AssignmentForm({
       <CardContent>
         <form className="flex flex-col gap-3" onSubmit={handleSubmit}>
           <div className="flex flex-col gap-1.5">
-            <Label>{t("grievances.assignGroLabel")}</Label>
+            <Label htmlFor="assign-gro">{t("grievances.assignGroLabel")}</Label>
             <Select value={assignedGroId} onValueChange={(value) => setAssignedGroId(value ?? "")}>
-              <SelectTrigger className="w-full">
+              <SelectTrigger
+                id="assign-gro"
+                aria-label={t("grievances.assignGroLabel")}
+                className="w-full"
+              >
                 <SelectValue placeholder={t("grievances.assignGroLabel")} />
               </SelectTrigger>
               <SelectContent>
@@ -104,9 +113,13 @@ export function AssignmentForm({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label>{t("grievances.assignDepartmentLabel")}</Label>
+            <Label htmlFor="assign-department">{t("grievances.assignDepartmentLabel")}</Label>
             <Select value={departmentId} onValueChange={(value) => setDepartmentId(value ?? "")}>
-              <SelectTrigger className="w-full">
+              <SelectTrigger
+                id="assign-department"
+                aria-label={t("grievances.assignDepartmentLabel")}
+                className="w-full"
+              >
                 <SelectValue placeholder={t("grievances.assignDepartmentLabel")} />
               </SelectTrigger>
               <SelectContent>
@@ -128,7 +141,7 @@ export function AssignmentForm({
               rows={2}
             />
             {isReassignment ? (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-muted-foreground text-xs">
                 {t("grievances.assignReasonRequiredHint")}
               </p>
             ) : null}

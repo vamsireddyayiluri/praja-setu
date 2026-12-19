@@ -1,102 +1,109 @@
-import Link from "next/link";
-import { AlertCircle, ClipboardList } from "lucide-react";
-import { Alert, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { getServerLocale } from "@/i18n/get-server-locale";
-import { translate } from "@/i18n/translations";
-import { isSupabaseConfigured } from "@/config/env";
-import { createClient } from "@/lib/supabase/server";
+﻿import Link from "next/link";
 import { requireUser } from "@/lib/auth/guards";
+import { createClient } from "@/lib/supabase/server";
+import { getServerLocale } from "@/i18n/get-server-locale";
+import { wording, categoryLabel } from "@/i18n/labels";
+import { formatIstDate } from "@/lib/utils/date";
 import { formatStatusLabel } from "@/lib/utils/format-status";
+import { loadFieldQueue } from "@/services/field-queue.service";
+import { PAGE_SIZE } from "@/lib/workflow/queues";
 
-export default async function FieldEnquiriesPage() {
+export default async function FieldEnquiriesPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const user = await requireUser();
   const locale = await getServerLocale();
-  const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
-
-  if (!isSupabaseConfigured()) {
-    return (
-      <Alert>
-        <AlertCircle />
-        <AlertTitle>{t("fieldEnquiries.notConfigured")}</AlertTitle>
-      </Alert>
-    );
-  }
-
-  const supabase = await createClient();
-  const { data: fieldEnquiries, error } = await supabase
-    .from("field_enquiries")
-    .select("id, status, instructions, created_at, grievance_id")
-    .eq("assigned_officer_id", user.id)
-    .order("created_at", { ascending: false });
-
-  if (error) {
-    return (
-      <Alert variant="destructive">
-        <AlertCircle />
-        <AlertTitle>{t("fieldEnquiries.error")}</AlertTitle>
-      </Alert>
-    );
-  }
-
-  const grievanceIds = [...new Set((fieldEnquiries ?? []).map((enquiry) => enquiry.grievance_id))];
-  const { data: grievances } =
-    grievanceIds.length > 0
-      ? await supabase.from("grievances").select("id, reference_number, issue_category").in("id", grievanceIds)
-      : { data: [] };
-  const grievanceById = new Map((grievances ?? []).map((grievance) => [grievance.id, grievance]));
-
+  const w = (te: string, en: string) => wording(locale, te, en);
+  const params = await searchParams;
+  const queue = typeof params.queue === "string" ? params.queue : "pending";
+  const page = Math.max(1, Number.parseInt(String(params.page ?? "1"), 10) || 1);
+  const mine =
+    params.mine === "1" || (user.roles.length === 1 && user.roles[0] === "panchayat_secretary");
+  const rows = await loadFieldQueue(await createClient(), user, mine);
+  const filtered = rows.filter((row) =>
+    queue === "pending"
+      ? row.pending
+      : queue === "overdue"
+        ? row.overdue
+        : queue === "today"
+          ? row.today
+          : queue === "submitted"
+            ? row.status === "submitted"
+            : true,
+  );
+  const href = (q: string, p = 1) =>
+    "/field-enquiries?" + new URLSearchParams({ queue: q, page: String(p), mine: mine ? "1" : "" });
+  const queues: [string, string, string][] = [
+    ["pending", "పెండింగ్", "Pending"],
+    ["overdue", "గడువు దాటినవి", "Overdue"],
+    ["today", "ఈ రోజు నమోదు చేసినవి", "Recorded today"],
+    ["submitted", "సమర్పించినవి", "Submitted"],
+    ["all", "అన్నీ", "All"],
+  ];
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">{t("fieldEnquiries.title")}</h1>
-
-      {!fieldEnquiries || fieldEnquiries.length === 0 ? (
-        <Alert>
-          <ClipboardList />
-          <AlertTitle>{t("fieldEnquiries.empty")}</AlertTitle>
-        </Alert>
-      ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t("grievances.reference")}</TableHead>
-              <TableHead>{t("grievances.category")}</TableHead>
-              <TableHead>{t("fieldEnquiries.status")}</TableHead>
-              <TableHead>{t("grievances.registeredDate")}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {fieldEnquiries.map((enquiry) => {
-              const grievance = grievanceById.get(enquiry.grievance_id);
-              return (
-                <TableRow key={enquiry.id}>
-                  <TableCell>
-                    <Link
-                      href={`/field-enquiries/${enquiry.id}`}
-                      className="font-medium text-primary hover:underline"
-                    >
-                      {grievance?.reference_number ?? enquiry.grievance_id}
-                    </Link>
-                  </TableCell>
-                  <TableCell>{grievance?.issue_category ?? "—"}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline">{formatStatusLabel(enquiry.status)}</Badge>
-                  </TableCell>
-                  <TableCell>{new Date(enquiry.created_at).toLocaleDateString()}</TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
+    <div className="space-y-5">
+      <h1 className="text-2xl font-semibold">{w("క్షేత్ర విచారణలు", "Field enquiries")}</h1>
+      <nav className="flex flex-wrap gap-2" aria-label={w("విచారణ వడపోతలు", "Enquiry filters")}>
+        {queues.map(([value, te, en]) => (
+          <Link
+            aria-current={queue === value ? "page" : undefined}
+            key={value}
+            href={href(value)}
+            className={`min-h-11 rounded-md border px-3 py-3 text-sm ${queue === value ? "bg-primary text-primary-foreground" : "bg-card"}`}
+          >
+            {w(te, en)}
+          </Link>
+        ))}
+      </nav>
+      <p className="text-muted-foreground text-sm">
+        {w(
+          "గడువు అనేది ఫిర్యాదు లక్ష్య తేదీ. సందర్శనకు ప్రత్యేక షెడ్యూల్ తేదీ లేదు.",
+          "Overdue refers to the grievance target date. Visits have no separate scheduled date.",
+        )}
+      </p>
+      <p>
+        {w("మొత్తం", "Total")}: {filtered.length}
+      </p>
+      <div className="grid gap-3 lg:grid-cols-2">
+        {filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((row) => (
+          <Link
+            key={row.id}
+            href={`/field-enquiries/${row.id}`}
+            className="bg-card hover:border-primary space-y-2 rounded-xl border p-4"
+          >
+            <div className="flex flex-wrap justify-between gap-2">
+              <strong className="text-primary">{row.grievance?.reference_number ?? "—"}</strong>
+              <span className="text-sm">{formatStatusLabel(row.status, locale)}</span>
+            </div>
+            <p>{categoryLabel(row.grievance?.issue_category ?? "—", locale)}</p>
+            {row.instructions && <p className="text-sm whitespace-pre-wrap">{row.instructions}</p>}
+            <p className="text-muted-foreground text-sm">
+              {w("లక్ష్య తేదీ", "Target date")}:{" "}
+              {row.grievance?.due_at ? formatIstDate(row.grievance.due_at, locale) : "—"}
+            </p>
+            <p className="text-primary text-sm">{w("విచారణ తెరవండి →", "Open enquiry →")}</p>
+          </Link>
+        ))}
+      </div>
+      {!filtered.length && (
+        <p className="rounded-lg border p-5">
+          {w("ఈ జాబితాలో విచారణలు లేవు.", "No enquiries in this queue.")}
+        </p>
       )}
+      <nav className="flex gap-3" aria-label={w("పేజీలు", "Pagination")}>
+        {page > 1 && (
+          <Link className="min-h-11 rounded border p-3" href={href(queue, page - 1)}>
+            {w("← ముందు", "← Previous")}
+          </Link>
+        )}
+        {page * PAGE_SIZE < filtered.length && (
+          <Link className="min-h-11 rounded border p-3" href={href(queue, page + 1)}>
+            {w("తదుపరి →", "Next →")}
+          </Link>
+        )}
+      </nav>
     </div>
   );
 }

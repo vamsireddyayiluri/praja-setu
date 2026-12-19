@@ -16,7 +16,7 @@ const NAV_ITEMS: {
   roles?: AppRole[];
 }[] = [
   { href: "/dashboard", labelKey: "nav.dashboard", icon: LayoutDashboard },
-  { href: "/grievances", labelKey: "nav.grievances", icon: FileText },
+  { href: "/grievances", labelKey: "nav.grievances", icon: FileText, roles: ["mpdo", "departmental_gro", "reviewer"] },
   {
     href: "/field-enquiries",
     labelKey: "nav.fieldEnquiries",
@@ -31,7 +31,7 @@ export function SidebarNav({ roles, onNavigate }: { roles: AppRole[]; onNavigate
 
   const visibleItems = NAV_ITEMS.filter(
     (item) => !item.roles || item.roles.some((role) => roles.includes(role)),
-  );
+  ).sort((a, b) => roles.length === 1 && roles[0] === "panchayat_secretary" ? (a.href === "/field-enquiries" ? -1 : b.href === "/field-enquiries" ? 1 : 0) : 0);
 
   return (
     <nav className="flex flex-col gap-1 px-2">
@@ -44,7 +44,7 @@ export function SidebarNav({ roles, onNavigate }: { roles: AppRole[]; onNavigate
             onClick={onNavigate}
             aria-current={isActive ? "page" : undefined}
             className={cn(
-              "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+              "flex min-h-11 items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
               isActive && "bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary",
             )}
           >

@@ -23,6 +23,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const atrReport = await saveAtrDraft(supabase, {
       grievanceId: id,
       preparedBy: user.id,
+      expectedUpdatedAt: body.expectedUpdatedAt,
       content: {
         complaintSummaryTe: body.complaintSummaryTe,
         enquiryFindingsTe: body.enquiryFindingsTe,

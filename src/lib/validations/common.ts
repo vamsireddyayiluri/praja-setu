@@ -6,7 +6,11 @@ import { z } from "zod";
  * each feature's API routes are implemented).
  */
 
-export const uuidSchema = z.string().uuid({ message: "Must be a valid UUID." });
+// PostgreSQL accepts canonical UUIDs of any variant, including our fixed seed IDs.
+// Strict RFC-variant validation would incorrectly reject the seeded departments.
+export const uuidSchema = z
+  .string()
+  .regex(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i, "Invalid record identifier.");
 
 export const paginationQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),

@@ -33,8 +33,7 @@ export const translations = {
     "login.notConfiguredTitle": "Supabase ఇంకా కాన్ఫిగర్ చేయలేదు",
     "login.notConfiguredBody":
       "ప్రామాణీకరణ పనిచేయాలంటే నిర్వాహకుడు NEXT_PUBLIC_SUPABASE_URL మరియు NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ను .env.local లో కాన్ఫిగర్ చేయాలి.",
-    "login.prototypeNotice":
-      "ఇది ప్రజాసేతు ప్రోటోటైప్. ఇది అధికారిక ప్రజావాణి పోర్టల్ కాదు.",
+    "login.prototypeNotice": "ఇది ప్రజాసేతు ప్రోటోటైప్. ఇది అధికారిక ప్రజావాణి పోర్టల్ కాదు.",
     "dashboard.title": "డాష్‌బోర్డ్",
     "dashboard.welcome": "స్వాగతం",
     "dashboard.empty": "ప్రస్తుతం చూపించడానికి పని లేదు.",
@@ -151,6 +150,10 @@ export const translations = {
     "activity.fieldEnquiryAssigned": "క్షేత్ర విచారణ కేటాయించబడింది",
     "activity.fieldVisitSubmitted": "క్షేత్ర సందర్శన నివేదిక సమర్పించబడింది",
     "activity.atrSubmitted": "ATR సమర్పించబడింది",
+    "activity.atrCreated": "ATR ముసాయిదా సృష్టించబడింది",
+    "activity.actionTaken": "శాఖ చర్య నమోదు అయింది",
+    "activity.interimReply": "మధ్యంతర జవాబు నమోదు అయింది",
+    "activity.evidenceUploaded": "ఆధారం లింక్ అయింది",
     "activity.summaryUpdated": "సారాంశం నవీకరించబడింది",
     "activity.reviewApproved": "ప్రతిపాదిత మూసివేత ఆమోదించబడింది",
     "activity.reviewRejected": "ప్రతిపాదిత మూసివేత తిరస్కరించబడింది",
@@ -181,7 +184,8 @@ export const translations = {
     "login.notConfiguredTitle": "Supabase is not configured yet",
     "login.notConfiguredBody":
       "An administrator must set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in .env.local before sign-in will work.",
-    "login.prototypeNotice": "This is the PrajaSetu prototype. It is not the official Prajavani portal.",
+    "login.prototypeNotice":
+      "This is the PrajaSetu prototype. It is not the official Prajavani portal.",
     "dashboard.title": "Dashboard",
     "dashboard.welcome": "Welcome",
     "dashboard.empty": "There is no work to show right now.",
@@ -298,6 +302,10 @@ export const translations = {
     "activity.fieldEnquiryAssigned": "Field enquiry assigned",
     "activity.fieldVisitSubmitted": "Field visit report submitted",
     "activity.atrSubmitted": "ATR submitted",
+    "activity.atrCreated": "ATR draft created",
+    "activity.actionTaken": "Departmental action recorded",
+    "activity.interimReply": "Interim reply recorded",
+    "activity.evidenceUploaded": "Evidence linked",
     "activity.summaryUpdated": "Summary updated",
     "activity.reviewApproved": "Proposed closure approved",
     "activity.reviewRejected": "Proposed closure rejected",

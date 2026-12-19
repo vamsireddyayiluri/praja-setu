@@ -1,0 +1,427 @@
+{
+  "scope": "Incremental changes relative to this task’s starting working tree, including its pre-existing user edits as prerequisites. No secrets or environment files.",
+  "startingHead": "8098f47e39db4d2f78b457250236f911ff6b9dcc",
+  "patchValidation": "Forward check against original file bytes and reverse check against final files passed.",
+  "files": [
+    {
+      "path": "tsconfig.json",
+      "bytes": 770,
+      "sha256": "ed189faf3f0f014c5297428d5694e7f6e85828112fc12ff8e2a3975b090d3cf2"
+    },
+    {
+      "path": "KENPATH-IMPLEMENTATION-STATUS.md",
+      "bytes": 11799,
+      "sha256": "3cee6680ddd282e8d264654117fccc68eaec9e87a3c87d627e2fa6edfb6ac6dd"
+    },
+    {
+      "path": "KENPATH-DEMO-GUIDE.md",
+      "bytes": 9241,
+      "sha256": "522036bf4a9f52b7bbbcda5a6c9367e014b012a2d305cabe25d45dd725ba4e5f"
+    },
+    {
+      "path": "eslint.config.mjs",
+      "bytes": 844,
+      "sha256": "2091a3a04549f542749bd1291eb080b623d4d9f2b8a16252359c6df99df7afaa"
+    },
+    {
+      "path": "package.json",
+      "bytes": 2186,
+      "sha256": "3a9924982dad355b92805f4eb5bed941e4674ff7748dcdca81dd5fcc106d8415"
+    },
+    {
+      "path": "playwright.config.ts",
+      "bytes": 1390,
+      "sha256": "2b8b61b578d2ccd9d27ea54c71a72829663d784c6bec1410a8da4ec7b9c20a97"
+    },
+    {
+      "path": "tests/unit/queues-and-sources.test.ts",
+      "bytes": 2637,
+      "sha256": "d1b4609b290ac02cbb8d665a6f74385b200896dd9c1e8f8d58b20d2129fb65a1"
+    },
+    {
+      "path": "tests/unit/evidence-retry.test.ts",
+      "bytes": 1931,
+      "sha256": "9d51a275f98be704f22df0784af8fbfedc529f9684f62b4204aa493a51f82e9f"
+    },
+    {
+      "path": "tests/unit/atr-draft-form.test.tsx",
+      "bytes": 2388,
+      "sha256": "061a80b71dd4fc9df2fe9ec49c942e32ec04791f0701579dd19adcdff9cd6049"
+    },
+    {
+      "path": "tests/unit/ai-workflow-ui.test.tsx",
+      "bytes": 3433,
+      "sha256": "5c09193637f77ab6eb32584d0abf874192dee96671a4ed2f8fecd087bb2bb234"
+    },
+    {
+      "path": "tests/unit/ai-assist-reliability.test.ts",
+      "bytes": 2582,
+      "sha256": "00cebdbfd4728144e99d1d6f64ca2e3a00be15101a0d49f6738ea6bfec2207d8"
+    },
+    {
+      "path": "scripts/_workflow.mjs",
+      "bytes": 659,
+      "sha256": "e848de2afb70afc0a1e2bd748117c9baf47cbc0b44e8a2c85b9d592b880d6c1d"
+    },
+    {
+      "path": "scripts/verify-review.mjs",
+      "bytes": 6306,
+      "sha256": "c49252cfdaa1e7244606e7dcc47d743a70be352185aaacfd51116bec97ef547f"
+    },
+    {
+      "path": "scripts/verify-migrations.mjs",
+      "bytes": 2579,
+      "sha256": "cb2c39cd0f2379f38b37772e84a177fc85d380b63dffafec6aee1d895fc0ded2"
+    },
+    {
+      "path": "scripts/verify-atr.mjs",
+      "bytes": 4813,
+      "sha256": "fd5b7ff732b302dedfc6cbbdcbdfe2c807f391f1eeacebd143292c15dcd5d799"
+    },
+    {
+      "path": "scripts/seed-sample-grievances.mjs",
+      "bytes": 3684,
+      "sha256": "bcd7968ca71885c25e0fcda8dfa5de0178f254f1ce493e6b17af9c59842009a6"
+    },
+    {
+      "path": "scripts/create-demo-accounts.mjs",
+      "bytes": 3580,
+      "sha256": "8e107626a9cae86688bb355ca4e304dbd1e941930f3c40f47795b21af421a37e"
+    },
+    {
+      "path": "scripts/build-migration-bundle.mjs",
+      "bytes": 858,
+      "sha256": "79c06036ab41ab5ebf8ceb8d6482deb31541f34408949a584cd354aafa246353"
+    },
+    {
+      "path": "README.md",
+      "bytes": 15463,
+      "sha256": "fe30146dfe8ac71809a9eb755b6d7f17e44228dadfb5cb581cc10b223e932437"
+    },
+    {
+      "path": "supabase/apply_all.sql",
+      "bytes": 106281,
+      "sha256": "ee56bdc55f167d8534c8fa02a8d0d64bff6413886d9eb7bb9e0aa7fecb6fed0a"
+    },
+    {
+      "path": "tests/e2e/officer-workflow.spec.ts",
+      "bytes": 8130,
+      "sha256": "4cc161abab5dec1d6322352333a5c31d68c4e0891675181a3d4cb393a6859b90"
+    },
+    {
+      "path": "tests/e2e/access-and-mobile.spec.ts",
+      "bytes": 1555,
+      "sha256": "37660c197ab693b9c5f4df0983cfb69e5d6876e192aa2688642c6d80307f7860"
+    },
+    {
+      "path": "supabase/migrations/0016_workflow_integrity.sql",
+      "bytes": 28763,
+      "sha256": "9152c4384dd0054bcd7e1f0d0aa9ce1b19951fac6fd3f9573a6d24036ad8347c"
+    },
+    {
+      "path": "tests/integration/evidence-access.test.ts",
+      "bytes": 2338,
+      "sha256": "115cb4f0475d105a53fa88723a6baa173ee10f21a4eab4443e636eeb2439ba27"
+    },
+    {
+      "path": "tests/database/README.md",
+      "bytes": 6814,
+      "sha256": "7e39cea724798886897c5669570eefe65a92a169fd04435ca5d1e14d92fc4f7c"
+    },
+    {
+      "path": "tests/database/postgres-supabase-stubs.sql",
+      "bytes": 1599,
+      "sha256": "43dd06c38d1196b230b58ba97a4e740bff6628000cc082056d131b73ca475770"
+    },
+    {
+      "path": "tests/database/status-transitions.sql",
+      "bytes": 11038,
+      "sha256": "3464fb6d50bbfba036920fdc85d14707887e8df5b7de6feb609e2daed2ffaaa5"
+    },
+    {
+      "path": "src/types/database.ts",
+      "bytes": 17658,
+      "sha256": "505c4f91efbe82a27b523f6088b20647d124021bbeccf13c50d10eb4e83576f5"
+    },
+    {
+      "path": "tests/database/workflow-integrity.sql",
+      "bytes": 10459,
+      "sha256": "d367070a0fb78b9448f1d3b8c89e4e5ff87a1e023d66ce247e28e0ceed0bfc90"
+    },
+    {
+      "path": "src/services/work-queue.service.ts",
+      "bytes": 1641,
+      "sha256": "d634ac43a87ba7fadaccfb1322d0d3a87eb76b001001650e47130e2fdf977524"
+    },
+    {
+      "path": "src/services/grievance-context.service.ts",
+      "bytes": 2554,
+      "sha256": "1d1308486d8c4bb75e8caa3a8fd0a9caef6ecc0de0815fa6c1650c2051d2b47c"
+    },
+    {
+      "path": "src/services/field-queue.service.ts",
+      "bytes": 2058,
+      "sha256": "4c6c70bacccb57525d41e27e6e85b94c7879f4e4875aba0096138bdc28d24fd5"
+    },
+    {
+      "path": "src/services/attachment.service.ts",
+      "bytes": 1109,
+      "sha256": "b1c97ffcd05ce9f79de972299f9b19c73c52c9b71fbce8af66572c7463f85283"
+    },
+    {
+      "path": "src/services/atr.service.ts",
+      "bytes": 1941,
+      "sha256": "f8b9e53b2e06751a44aa111bd14e5ff37b43c1101400bb0fc10743dd7e5a9eaa"
+    },
+    {
+      "path": "src/services/ai.service.ts",
+      "bytes": 7194,
+      "sha256": "44a5f12d8489f2b75510aea72f47018b63c7fff742e9796b26b15994c72972e9"
+    },
+    {
+      "path": "src/services/ai-assist.service.ts",
+      "bytes": 9212,
+      "sha256": "5cec625a7788312ba7378e8488c2f0524a1bf4645d9836219a2877da1959bd1e"
+    },
+    {
+      "path": "src/services/action-record.service.ts",
+      "bytes": 1086,
+      "sha256": "085ca305e62ddaeca352a8df112a0335a72ffa13ee9191da66b2044ec798aa80"
+    },
+    {
+      "path": "src/lib/workflow/queues.ts",
+      "bytes": 1514,
+      "sha256": "5d05a6cc7abceab7265d2021a2d86f0225b1f93002a7a275b733c4b7e3b521dd"
+    },
+    {
+      "path": "src/lib/workflow/next-action.ts",
+      "bytes": 2985,
+      "sha256": "b242892f0ca7922b685c6b73083b2ce4a3228c2367c5a4e2ed497ba6d9fa0bb9"
+    },
+    {
+      "path": "src/lib/workflow/activity-labels.ts",
+      "bytes": 2583,
+      "sha256": "54f7b022196bc32d08c16b6556b020be6a1040aa2e9dee7e4d5b861c5801cfbc"
+    },
+    {
+      "path": "src/lib/validations/common.ts",
+      "bytes": 760,
+      "sha256": "ad0258360b17db0a228da40fad0afd1a6cd6929e42860d865dab4260390272c8"
+    },
+    {
+      "path": "src/features/reviews/components/review-decision-form.tsx",
+      "bytes": 7346,
+      "sha256": "c6dc28f91099cbfeca0f97c6f1104b3871480dc14568e4e6296d74223afb9203"
+    },
+    {
+      "path": "src/features/reviews/components/review-completeness.tsx",
+      "bytes": 3688,
+      "sha256": "453e7b976970360bfaeaf85b1623f300db9cf1cc4d73961074e83defc568e85c"
+    },
+    {
+      "path": "src/features/reviews/components/case-record.tsx",
+      "bytes": 9803,
+      "sha256": "05df762064a132b0bb32c58f3dbc98f2d9ade280bc03bc83a445e8d6b9755f08"
+    },
+    {
+      "path": "src/lib/storage/evidence.ts",
+      "bytes": 1878,
+      "sha256": "134d11f8be6396682cbd8461687dd3773e43e644b6c3aac083e9c41b5d8f3113"
+    },
+    {
+      "path": "src/lib/utils/supabase-error.ts",
+      "bytes": 1226,
+      "sha256": "ea4e07c8926976b733fb29ab06afb7afa3ed1ecae58a00c8a3295fd8439cf9da"
+    },
+    {
+      "path": "src/lib/utils/api-response.ts",
+      "bytes": 2208,
+      "sha256": "d150288faebed12fa1a405ab5be0b8a9a29813d5581d8270deabe6ad6f364275"
+    },
+    {
+      "path": "src/lib/openai/prompts.ts",
+      "bytes": 3751,
+      "sha256": "fcb269322317b141531476a12d3d433fee9810913c87fa8deb225fbd041dc939"
+    },
+    {
+      "path": "src/lib/supabase/middleware.ts",
+      "bytes": 3332,
+      "sha256": "2624bbf96419860ea2267dc210e720fa16652ae000c794e4e8dcf422f84dfe2c"
+    },
+    {
+      "path": "src/components/common/language-toggle.tsx",
+      "bytes": 1012,
+      "sha256": "6eae6bb8d9a7d3919c01d8338156c31d7bde94ebb354a138892863e807d57e18"
+    },
+    {
+      "path": "src/app/layout.tsx",
+      "bytes": 1000,
+      "sha256": "85c6d8f6f6a413e552ce8f99751948fa95b5be9b2c3913fbc7e20de351af056d"
+    },
+    {
+      "path": "src/app/globals.css",
+      "bytes": 4782,
+      "sha256": "41bb3f67f7bd9c4aedc9de37c67168a9be06d1244e3e13693ec529156305af7b"
+    },
+    {
+      "path": "src/lib/auth/guards.ts",
+      "bytes": 1068,
+      "sha256": "913cf5d3495d327a3243812ab8428fa3a9aea1ff26d524bdcd3f7f155fea648e"
+    },
+    {
+      "path": "src/lib/auth/api-guards.ts",
+      "bytes": 959,
+      "sha256": "afe2d75c8002cdb3fc177b97ab0572b1d40fed3935fa6110a0e6749afdfc8e89"
+    },
+    {
+      "path": "src/app/fonts/OFL.txt",
+      "bytes": 4382,
+      "sha256": "481c72a8f1b4f645a7e6b10326be41b2da2c15cb470ff48a07fab773eed00102"
+    },
+    {
+      "path": "src/app/fonts/NotoSansTelugu.ttf",
+      "bytes": 888808,
+      "sha256": "e618af7bf999df192ed4f388eba2e563f2b5015034e9cbb317b5bd793bd7334d"
+    },
+    {
+      "path": "src/i18n/translations.ts",
+      "bytes": 21964,
+      "sha256": "020de53cdb57d5ec76d1bb538e1355571622a4dc32123f0fddbd0f1cc53c11e7"
+    },
+    {
+      "path": "src/i18n/labels.ts",
+      "bytes": 2929,
+      "sha256": "dcfebd45da8c89298fdab0a7b362883567254a0c8ec4ba44a8f646e8b6e3c625"
+    },
+    {
+      "path": "src/app/(auth)/login/page.tsx",
+      "bytes": 801,
+      "sha256": "4bf9e83b32dac1c787a14b687ff6740997bcfdbc1bafe18307e1d1ce017a732d"
+    },
+    {
+      "path": "src/features/actions/components/action-record-form.tsx",
+      "bytes": 5118,
+      "sha256": "7fd2598d7deaf1eeedf5a1091acb5685374ba5aa07f1fa1bd64a9552180dc7cb"
+    },
+    {
+      "path": "src/features/auth/components/login-form.tsx",
+      "bytes": 4053,
+      "sha256": "c0760d718506423b64872a26e5a37c320caf368b0582214ef52f04c0cc35427e"
+    },
+    {
+      "path": "src/features/atr/validations.ts",
+      "bytes": 626,
+      "sha256": "52c6dad65fa8b8ea9e20fb409e39013c0bfc5183536947d03ee7ebd63699b499"
+    },
+    {
+      "path": "src/features/grievances/components/workflow-actions.tsx",
+      "bytes": 6320,
+      "sha256": "1bf8e01713dcf682622c5a98a001768761812dd42829a80fa1920a2ae7dc4ef3"
+    },
+    {
+      "path": "src/features/grievances/components/petition-summary-card.tsx",
+      "bytes": 4422,
+      "sha256": "e31857a1339d5b7a7ff5655ffe3293115ceafb1ab75656dfe0c338356fdfc640"
+    },
+    {
+      "path": "src/features/grievances/components/assignment-form.tsx",
+      "bytes": 5380,
+      "sha256": "45f28819d50ad6bbefb7aeee881c47cc755af311c4034d454f7d44c1a026ace3"
+    },
+    {
+      "path": "src/app/api/atr-reports/[id]/submit/route.ts",
+      "bytes": 988,
+      "sha256": "86fb91a5e5bc4ec97be67e17df2146eff2599c3ca35da6e7393b93c79b6ea749"
+    },
+    {
+      "path": "src/features/atr/components/atr-draft-form.tsx",
+      "bytes": 11106,
+      "sha256": "e4e37118d55d1d267b8fb45116b82aa9f87de0cd5d2dfe1769bc1519704fa431"
+    },
+    {
+      "path": "src/features/field-enquiries/validations.ts",
+      "bytes": 1125,
+      "sha256": "721dad2951bac9aeba30517174b8a459f28affee0c142c9296d366fe5aa91943"
+    },
+    {
+      "path": "src/app/api/grievances/[id]/atr/route.ts",
+      "bytes": 1531,
+      "sha256": "29ca6f192af71f5311ece5d03b20bedf009b0472976154a0e501c779d3ea842d"
+    },
+    {
+      "path": "src/app/api/atr-reports/[id]/ai/completeness/route.ts",
+      "bytes": 716,
+      "sha256": "b90e6b0e3b95dfeebe4a1ebc2f33a96bd80d6a0194f44010cfbd849160af858d"
+    },
+    {
+      "path": "src/features/field-enquiries/components/field-visit-form.tsx",
+      "bytes": 10275,
+      "sha256": "6e120756b421028c648c2cd79e707022c068ec872b68c7273fc1c38e1e8df54b"
+    },
+    {
+      "path": "src/features/field-enquiries/components/field-note-assist.tsx",
+      "bytes": 4754,
+      "sha256": "53a00f4f0988fe388feae39f072dab88d36aa93c3a25cd4e7de227db21112993"
+    },
+    {
+      "path": "src/features/field-enquiries/components/field-enquiry-assignment-form.tsx",
+      "bytes": 4154,
+      "sha256": "0ce815c562c8fcfa387f9efae0bc9f5e2607c0c0cfde68b81010d2461662799c"
+    },
+    {
+      "path": "src/features/field-enquiries/components/evidence-upload.tsx",
+      "bytes": 4210,
+      "sha256": "316c66811fde148fb2258513c355331f0f631bb198d71bde439b44c18845554f"
+    },
+    {
+      "path": "src/app/(dashboard)/dashboard/page.tsx",
+      "bytes": 11284,
+      "sha256": "dd6fa9299401b2eabe2273e0ccd9841e86059ae55bcfdffa4fb7cfe3a2ee9433"
+    },
+    {
+      "path": "src/app/api/attachments/[id]/view/route.ts",
+      "bytes": 1472,
+      "sha256": "9bf7ec9516edfa65256b4fb1bf8569fe792d4eeba226641c0f6baaed6f357a7c"
+    },
+    {
+      "path": "src/app/(dashboard)/grievances/[id]/page.tsx",
+      "bytes": 11796,
+      "sha256": "0959819dd02dc68e2626b10407e08af15a7aadd9d2c848937e0f40d05e559fed"
+    },
+    {
+      "path": "src/app/(dashboard)/grievances/page.tsx",
+      "bytes": 7112,
+      "sha256": "28c3eb0d547c706ebb4f4b681fee04a6f239cb8470da58ddd79a05304177eb2a"
+    },
+    {
+      "path": "src/app/(dashboard)/field-enquiries/page.tsx",
+      "bytes": 5037,
+      "sha256": "44e6014250a3787b7e7a197edf43bab89b25721ab1466477c752288e2cd6adcc"
+    },
+    {
+      "path": "src/app/(dashboard)/field-enquiries/[id]/page.tsx",
+      "bytes": 6317,
+      "sha256": "18e0bd7eb319efc58c19ded45cfee19a2bea530aef73f08c82f8baffb62f3095"
+    },
+    {
+      "path": "src/app/api/field-enquiries/[id]/ai/structure/route.ts",
+      "bytes": 918,
+      "sha256": "6206eefeb93e50861af0ecd39d1881a10c8eba4e4b26532349a4a45c4b596521"
+    },
+    {
+      "path": "deliverables/kenpath-requirements-review.md",
+      "bytes": 35117,
+      "sha256": "694b458066ca0c915074724083bec67a30e121a8862352f8fafa7b1ca628b817"
+    },
+    {
+      "path": "deliverables/kenpath-screenshots/desktop-login.png",
+      "bytes": 25908,
+      "sha256": "5360cf650bb876f107e1052a0a1f9a2a7e6aa05eb17de9f8bf5e25ad0ceb5971"
+    },
+    {
+      "path": "deliverables/kenpath-screenshots/mobile-login.png",
+      "bytes": 78480,
+      "sha256": "265c26c299a86e60b4d6c3dd470e708139381f2558f94dc7eeddb25cf5f0a5ae"
+    }
+  ]
+}

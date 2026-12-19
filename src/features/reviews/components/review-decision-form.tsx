@@ -1,4 +1,5 @@
 "use client";
+import { errorLabel } from "@/i18n/labels";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -12,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useLocale } from "@/i18n/locale-context";
 import type { TranslationKey } from "@/i18n/translations";
 import type { ReviewDecisionType } from "@/types/database";
+import { ReviewCompleteness } from "./review-completeness";
 
 interface DecisionOption {
   decision: ReviewDecisionType;
@@ -42,7 +44,7 @@ export function ReviewDecisionForm({
   resolutionOutcomeTe: string | null;
   pendingActions: string[];
 }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const router = useRouter();
   const [pendingDecision, setPendingDecision] = useState<DecisionOption | null>(null);
   const [reason, setReason] = useState("");
@@ -78,12 +80,14 @@ export function ReviewDecisionForm({
       });
       const json = await response.json();
       if (!response.ok || !json.success) {
-        throw new Error(json.error?.message ?? "Failed to record the review decision.");
+        throw new Error(errorLabel(json.error?.code, locale));
       }
       router.refresh();
     } catch (submitError) {
       setError(
-        submitError instanceof Error ? submitError.message : "Failed to record the review decision.",
+        submitError instanceof Error && submitError.name === "Error"
+          ? submitError.message
+          : errorLabel("INTERNAL_ERROR", locale),
       );
     } finally {
       setIsSubmitting(false);
@@ -96,26 +100,27 @@ export function ReviewDecisionForm({
         <CardTitle className="text-base">{t("reviews.title")}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
+        <ReviewCompleteness key={atrReportId} reportId={atrReportId} />
         <div className="flex flex-col gap-3 text-sm">
           <div>
-            <p className="font-medium text-muted-foreground">{t("atr.complaintSummaryLabel")}</p>
+            <p className="text-muted-foreground font-medium">{t("atr.complaintSummaryLabel")}</p>
             <p className="whitespace-pre-wrap">{complaintSummaryTe || "—"}</p>
           </div>
           <div>
-            <p className="font-medium text-muted-foreground">{t("atr.enquiryFindingsLabel")}</p>
+            <p className="text-muted-foreground font-medium">{t("atr.enquiryFindingsLabel")}</p>
             <p className="whitespace-pre-wrap">{enquiryFindingsTe || "—"}</p>
           </div>
           <div>
-            <p className="font-medium text-muted-foreground">{t("atr.actionsTakenLabel")}</p>
+            <p className="text-muted-foreground font-medium">{t("atr.actionsTakenLabel")}</p>
             <p className="whitespace-pre-wrap">{actionsTakenTe || "—"}</p>
           </div>
           <div>
-            <p className="font-medium text-muted-foreground">{t("atr.resolutionOutcomeLabel")}</p>
+            <p className="text-muted-foreground font-medium">{t("atr.resolutionOutcomeLabel")}</p>
             <p className="whitespace-pre-wrap">{resolutionOutcomeTe || "—"}</p>
           </div>
           {pendingActions.length > 0 ? (
             <div>
-              <p className="font-medium text-muted-foreground">{t("atr.pendingActionsLabel")}</p>
+              <p className="text-muted-foreground font-medium">{t("atr.pendingActionsLabel")}</p>
               <ul className="list-inside list-disc">
                 {pendingActions.map((action, index) => (
                   <li key={index}>{action}</li>
@@ -140,7 +145,7 @@ export function ReviewDecisionForm({
         </div>
 
         {pendingDecision ? (
-          <div className="flex flex-col gap-3 rounded-lg border border-border p-3">
+          <div className="border-border flex flex-col gap-3 rounded-lg border p-3">
             <p className="text-sm font-medium">{t(pendingDecision.labelKey)}</p>
 
             {requiresReason(pendingDecision.decision) ? (

@@ -1,3 +1,7 @@
+import Link from "next/link";
+import { EvidenceUpload } from "@/features/field-enquiries/components/evidence-upload";
+import { categoryLabel, wording } from "@/i18n/labels";
+import { ApiError } from "@/lib/utils/api-response";
 import { notFound } from "next/navigation";
 import { AlertCircle } from "lucide-react";
 import { Alert, AlertTitle } from "@/components/ui/alert";
@@ -8,6 +12,7 @@ import { translate } from "@/i18n/translations";
 import { isSupabaseConfigured } from "@/config/env";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth/guards";
+import { formatIstDate } from "@/lib/utils/date";
 import { formatStatusLabel } from "@/lib/utils/format-status";
 import { FieldVisitForm } from "@/features/field-enquiries/components/field-visit-form";
 
@@ -50,7 +55,7 @@ export default async function FieldEnquiryDetailPage({
     notFound();
   }
 
-  const [{ data: grievance }, { data: visits }] = await Promise.all([
+  const [{ data: grievance }, { data: visits, error: visitsError }] = await Promise.all([
     supabase
       .from("grievances")
       .select("reference_number, issue_category, original_complaint_te")
@@ -59,21 +64,25 @@ export default async function FieldEnquiryDetailPage({
     supabase
       .from("field_visits")
       .select(
-        "id, visit_date, observations_te, observations_en, citizen_participation, cause_identified, action_recommended, follow_up_required, created_at",
+        "id, visited_by, visit_date, observations_te, observations_en, citizen_participation, cause_identified, action_recommended, follow_up_required, created_at",
       )
       .eq("field_enquiry_id", id)
       .order("created_at", { ascending: false }),
   ]);
 
+  if (visitsError) throw new ApiError("SERVICE_UNAVAILABLE", "Field findings unavailable.");
   const canSubmit =
     user.id === fieldEnquiry.assigned_officer_id &&
     (fieldEnquiry.status === "assigned" || fieldEnquiry.status === "in_progress");
 
   return (
     <div className="flex flex-col gap-6">
+      <Link className="text-primary underline" href={`/grievances/${fieldEnquiry.grievance_id}`}>
+        {wording(locale, "పూర్తి ఫిర్యాదు రికార్డు →", "Complete grievance record →")}
+      </Link>
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">{t("fieldEnquiries.detailTitle")}</h1>
-        <Badge variant="outline">{formatStatusLabel(fieldEnquiry.status)}</Badge>
+        <Badge variant="outline">{formatStatusLabel(fieldEnquiry.status, locale)}</Badge>
       </div>
 
       <Card>
@@ -82,18 +91,18 @@ export default async function FieldEnquiryDetailPage({
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div>
-            <p className="text-sm font-medium text-muted-foreground">{t("grievances.category")}</p>
-            <p>{grievance?.issue_category ?? "—"}</p>
+            <p className="text-muted-foreground text-sm font-medium">{t("grievances.category")}</p>
+            <p>{categoryLabel(grievance?.issue_category ?? "—", locale)}</p>
           </div>
           <div>
-            <p className="text-sm font-medium text-muted-foreground">
+            <p className="text-muted-foreground text-sm font-medium">
               {t("grievances.originalComplaint")}
             </p>
             <p className="whitespace-pre-wrap">{grievance?.original_complaint_te ?? "—"}</p>
           </div>
           {fieldEnquiry.instructions ? (
             <div>
-              <p className="text-sm font-medium text-muted-foreground">
+              <p className="text-muted-foreground text-sm font-medium">
                 {t("fieldEnquiries.instructionsLabel")}
               </p>
               <p className="whitespace-pre-wrap">{fieldEnquiry.instructions}</p>
@@ -105,7 +114,10 @@ export default async function FieldEnquiryDetailPage({
       {canSubmit ? (
         <Card>
           <CardContent className="pt-6">
-            <FieldVisitForm fieldEnquiryId={fieldEnquiry.id} grievanceId={fieldEnquiry.grievance_id} />
+            <FieldVisitForm
+              fieldEnquiryId={fieldEnquiry.id}
+              grievanceId={fieldEnquiry.grievance_id}
+            />
           </CardContent>
         </Card>
       ) : null}
@@ -117,13 +129,19 @@ export default async function FieldEnquiryDetailPage({
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             {visits.map((visit) => (
-              <div key={visit.id} className="flex flex-col gap-2 border-l-2 border-border pl-3 text-sm">
-                <p className="text-muted-foreground">
-                  {new Date(visit.visit_date).toLocaleDateString()}
-                </p>
+              <div
+                key={visit.id}
+                className="border-border flex flex-col gap-2 border-l-2 pl-3 text-sm"
+              >
+                <p className="text-muted-foreground">{formatIstDate(visit.visit_date, locale)}</p>
                 <p className="whitespace-pre-wrap">{visit.observations_te}</p>
+                {visit.visited_by === user.id && (
+                  <EvidenceUpload visitId={visit.id} grievanceId={fieldEnquiry.grievance_id} />
+                )}
                 {visit.observations_en ? (
-                  <p className="whitespace-pre-wrap text-muted-foreground">{visit.observations_en}</p>
+                  <p className="text-muted-foreground whitespace-pre-wrap">
+                    {visit.observations_en}
+                  </p>
                 ) : null}
                 {visit.cause_identified ? (
                   <p>
@@ -133,7 +151,9 @@ export default async function FieldEnquiryDetailPage({
                 ) : null}
                 {visit.action_recommended ? (
                   <p>
-                    <span className="font-medium">{t("fieldEnquiries.actionRecommendedLabel")}:</span>{" "}
+                    <span className="font-medium">
+                      {t("fieldEnquiries.actionRecommendedLabel")}:
+                    </span>{" "}
                     {visit.action_recommended}
                   </p>
                 ) : null}

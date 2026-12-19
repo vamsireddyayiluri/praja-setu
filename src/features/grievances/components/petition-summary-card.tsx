@@ -1,4 +1,5 @@
 "use client";
+import { errorLabel } from "@/i18n/labels";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -19,7 +20,7 @@ export function PetitionSummaryCard({
   initialSummaryTe: string | null;
   initialSummaryEn: string | null;
 }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const router = useRouter();
   const [summaryTe, setSummaryTe] = useState(initialSummaryTe ?? "");
   const [summaryEn, setSummaryEn] = useState(initialSummaryEn ?? "");
@@ -38,13 +39,15 @@ export function PetitionSummaryCard({
           setError(t("atr.aiUnavailable"));
           return;
         }
-        throw new Error(json.error?.message ?? "Failed to generate the summary.");
+        throw new Error(errorLabel(json.error?.code, locale));
       }
       setSummaryTe(json.data.summary_te ?? "");
       setSummaryEn(json.data.summary_en ?? "");
     } catch (generateError) {
       setError(
-        generateError instanceof Error ? generateError.message : "Failed to generate the summary.",
+        generateError instanceof Error && generateError.name === "Error"
+          ? generateError.message
+          : errorLabel("INTERNAL_ERROR", locale),
       );
     } finally {
       setIsGenerating(false);
@@ -69,11 +72,15 @@ export function PetitionSummaryCard({
       });
       const json = await response.json();
       if (!response.ok || !json.success) {
-        throw new Error(json.error?.message ?? "Failed to save the summary.");
+        throw new Error(errorLabel(json.error?.code, locale));
       }
       router.refresh();
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Failed to save the summary.");
+      setError(
+        saveError instanceof Error && saveError.name === "Error"
+          ? saveError.message
+          : errorLabel("INTERNAL_ERROR", locale),
+      );
     } finally {
       setIsSaving(false);
     }
@@ -83,7 +90,13 @@ export function PetitionSummaryCard({
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle className="text-base">{t("summary.title")}</CardTitle>
-        <Button type="button" variant="outline" size="sm" onClick={handleGenerate} disabled={isGenerating}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={handleGenerate}
+          disabled={isGenerating}
+        >
           <Sparkles className="size-4" />
           {isGenerating ? t("summary.generating") : t("summary.generate")}
         </Button>

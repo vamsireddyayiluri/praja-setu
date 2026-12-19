@@ -1,0 +1,1005 @@
+diff --git a/src/app/(dashboard)/field-enquiries/[id]/page.tsx b/src/app/(dashboard)/field-enquiries/[id]/page.tsx
+index 1e2444d..be016d0 100644
+--- a/src/app/(dashboard)/field-enquiries/[id]/page.tsx
++++ b/src/app/(dashboard)/field-enquiries/[id]/page.tsx
+@@ -8,6 +8,7 @@ import { translate } from "@/i18n/translations";
+ import { isSupabaseConfigured } from "@/config/env";
+ import { createClient } from "@/lib/supabase/server";
+ import { requireUser } from "@/lib/auth/guards";
++import { formatIstDate } from "@/lib/utils/date";
+ import { formatStatusLabel } from "@/lib/utils/format-status";
+ import { FieldVisitForm } from "@/features/field-enquiries/components/field-visit-form";
+ 
+@@ -73,7 +74,7 @@ export default async function FieldEnquiryDetailPage({
+     <div className="flex flex-col gap-6">
+       <div className="flex items-center justify-between">
+         <h1 className="text-2xl font-semibold">{t("fieldEnquiries.detailTitle")}</h1>
+-        <Badge variant="outline">{formatStatusLabel(fieldEnquiry.status)}</Badge>
++        <Badge variant="outline">{formatStatusLabel(fieldEnquiry.status, locale)}</Badge>
+       </div>
+ 
+       <Card>
+@@ -119,7 +120,7 @@ export default async function FieldEnquiryDetailPage({
+             {visits.map((visit) => (
+               <div key={visit.id} className="flex flex-col gap-2 border-l-2 border-border pl-3 text-sm">
+                 <p className="text-muted-foreground">
+-                  {new Date(visit.visit_date).toLocaleDateString()}
++                  {formatIstDate(visit.visit_date, locale)}
+                 </p>
+                 <p className="whitespace-pre-wrap">{visit.observations_te}</p>
+                 {visit.observations_en ? (
+diff --git a/src/app/(dashboard)/field-enquiries/page.tsx b/src/app/(dashboard)/field-enquiries/page.tsx
+index 3c1eb93..441266d 100644
+--- a/src/app/(dashboard)/field-enquiries/page.tsx
++++ b/src/app/(dashboard)/field-enquiries/page.tsx
+@@ -15,6 +15,7 @@ import { translate } from "@/i18n/translations";
+ import { isSupabaseConfigured } from "@/config/env";
+ import { createClient } from "@/lib/supabase/server";
+ import { requireUser } from "@/lib/auth/guards";
++import { formatIstDate } from "@/lib/utils/date";
+ import { formatStatusLabel } from "@/lib/utils/format-status";
+ 
+ export default async function FieldEnquiriesPage() {
+@@ -64,7 +65,19 @@ export default async function FieldEnquiriesPage() {
+           <AlertTitle>{t("fieldEnquiries.empty")}</AlertTitle>
+         </Alert>
+       ) : (
+-        <Table>
++        <>
++        <div className="grid gap-3 md:hidden">
++          {fieldEnquiries.map((enquiry) => {
++            const grievance = grievanceById.get(enquiry.grievance_id);
++            return <Link key={enquiry.id} href={`/field-enquiries/${enquiry.id}`} className="block rounded-lg border bg-card p-4 hover:border-primary">
++              <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold text-primary">{grievance?.reference_number ?? "—"}</span><Badge variant="outline">{formatStatusLabel(enquiry.status, locale)}</Badge></div>
++              <p className="mt-2 break-words text-sm">{grievance?.issue_category ?? "—"}</p>
++              {enquiry.instructions ? <p className="mt-2 whitespace-pre-wrap break-words text-sm text-muted-foreground">{enquiry.instructions}</p> : null}
++              <p className="mt-3 text-sm font-medium text-primary">{locale === "te" ? "విచారణ తెరవండి →" : "Open enquiry →"}</p>
++            </Link>;
++          })}
++        </div>
++        <div className="hidden md:block"><Table>
+           <TableHeader>
+             <TableRow>
+               <TableHead>{t("grievances.reference")}</TableHead>
+@@ -88,14 +101,14 @@ export default async function FieldEnquiriesPage() {
+                   </TableCell>
+                   <TableCell>{grievance?.issue_category ?? "—"}</TableCell>
+                   <TableCell>
+-                    <Badge variant="outline">{formatStatusLabel(enquiry.status)}</Badge>
++                    <Badge variant="outline">{formatStatusLabel(enquiry.status, locale)}</Badge>
+                   </TableCell>
+-                  <TableCell>{new Date(enquiry.created_at).toLocaleDateString()}</TableCell>
++                  <TableCell>{formatIstDate(enquiry.created_at, locale)}</TableCell>
+                 </TableRow>
+               );
+             })}
+           </TableBody>
+-        </Table>
++        </Table></div></>
+       )}
+     </div>
+   );
+diff --git a/src/app/(dashboard)/grievances/[id]/page.tsx b/src/app/(dashboard)/grievances/[id]/page.tsx
+index 68d16d6..f970917 100644
+--- a/src/app/(dashboard)/grievances/[id]/page.tsx
++++ b/src/app/(dashboard)/grievances/[id]/page.tsx
+@@ -9,6 +9,7 @@ import { isSupabaseConfigured } from "@/config/env";
+ import { createClient } from "@/lib/supabase/server";
+ import { requireUser } from "@/lib/auth/guards";
+ import { hasRole } from "@/lib/auth/session";
++import { formatIstDate } from "@/lib/utils/date";
+ import { formatStatusLabel } from "@/lib/utils/format-status";
+ import { AssignmentForm } from "@/features/grievances/components/assignment-form";
+ import { WorkflowActions } from "@/features/grievances/components/workflow-actions";
+@@ -18,6 +19,7 @@ import { PetitionSummaryCard } from "@/features/grievances/components/petition-s
+ import { ActionRecordForm } from "@/features/actions/components/action-record-form";
+ import { AtrDraftForm } from "@/features/atr/components/atr-draft-form";
+ import { ReviewDecisionForm } from "@/features/reviews/components/review-decision-form";
++import { nextAction } from "@/lib/workflow/next-action";
+ 
+ export default async function GrievanceDetailPage({
+   params,
+@@ -153,13 +155,18 @@ export default async function GrievanceDetailPage({
+   return (
+     <div className="flex flex-col gap-6">
+       <div className="flex items-center justify-between">
+-        <h1 className="text-2xl font-semibold">{t("grievances.detailTitle")}</h1>
+-        <Badge variant="outline">{formatStatusLabel(grievance.status)}</Badge>
++        <div><p className="text-sm text-muted-foreground">{t("grievances.detailTitle")}</p><h1 className="text-2xl font-semibold break-all">{grievance.reference_number}</h1></div>
++        <Badge variant="outline">{formatStatusLabel(grievance.status, locale)}</Badge>
+       </div>
+ 
++      <section aria-labelledby="next-action-title" className="rounded-lg border-l-4 border-primary bg-card p-4">
++        <h2 id="next-action-title" className="text-sm font-semibold">{t("grievances.actionsTitle")}</h2>
++        <p className="mt-1">{nextAction(grievance.status, user.roles, locale)}</p>
++      </section>
++
+       <Card>
+         <CardHeader>
+-          <CardTitle>{grievance.reference_number}</CardTitle>
++          <CardTitle>{t("grievances.originalComplaint")}</CardTitle>
+         </CardHeader>
+         <CardContent className="flex flex-col gap-4">
+           <div>
+@@ -174,6 +181,8 @@ export default async function GrievanceDetailPage({
+               <p className="text-sm font-medium text-muted-foreground">{t("grievances.category")}</p>
+               <p>{grievance.issue_category}</p>
+             </div>
++            <div><p className="text-sm font-medium text-muted-foreground">{t("grievances.registeredDate")}</p><p>{formatIstDate(grievance.registered_at, locale)}</p></div>
++            {grievance.due_at ? <div><p className="text-sm font-medium text-muted-foreground">{locale === "te" ? "లక్ష్య తేదీ" : "Target date"}</p><p>{formatIstDate(grievance.due_at, locale)}</p></div> : null}
+             <div>
+               <p className="text-sm font-medium text-muted-foreground">{t("grievances.mandal")}</p>
+               <p>{mandal?.name ?? "—"}</p>
+@@ -235,7 +244,7 @@ export default async function GrievanceDetailPage({
+                   {actionRecords.map((record) => (
+                     <li key={record.id} className="border-l-2 border-border pl-3 text-sm">
+                       <p className="text-muted-foreground">
+-                        {new Date(record.created_at).toLocaleString()} &middot;{" "}
++                        {formatIstDate(record.created_at, locale, true)} &middot;{" "}
+                         {record.action_type === "action_taken"
+                           ? t("actions.actionTaken")
+                           : t("actions.interimReply")}
+diff --git a/src/app/(dashboard)/grievances/page.tsx b/src/app/(dashboard)/grievances/page.tsx
+index bc8b318..4ff1c7e 100644
+--- a/src/app/(dashboard)/grievances/page.tsx
++++ b/src/app/(dashboard)/grievances/page.tsx
+@@ -15,6 +15,7 @@ import { translate } from "@/i18n/translations";
+ import { isSupabaseConfigured } from "@/config/env";
+ import { createClient } from "@/lib/supabase/server";
+ import { requireUser } from "@/lib/auth/guards";
++import { formatIstDate } from "@/lib/utils/date";
+ import { formatStatusLabel } from "@/lib/utils/format-status";
+ 
+ export default async function GrievancesPage() {
+@@ -62,7 +63,15 @@ export default async function GrievancesPage() {
+           <AlertTitle>{t("grievances.empty")}</AlertTitle>
+         </Alert>
+       ) : (
+-        <Table>
++        <>
++        <div className="grid gap-3 md:hidden">
++          {grievances.map((grievance) => <Link key={grievance.id} href={`/grievances/${grievance.id}`} className="block rounded-lg border bg-card p-4 hover:border-primary">
++            <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold text-primary">{grievance.reference_number}</span><Badge variant="outline">{formatStatusLabel(grievance.status, locale)}</Badge></div>
++            <p className="mt-2 break-words text-sm">{grievance.issue_category}</p>
++            <p className="mt-2 text-sm text-muted-foreground">{grievance.assigned_gro_id ? (profileNameById.get(grievance.assigned_gro_id) ?? t("grievances.unassigned")) : t("grievances.unassigned")} · {formatIstDate(grievance.registered_at, locale)}</p>
++          </Link>)}
++        </div>
++        <div className="hidden md:block"><Table>
+           <TableHeader>
+             <TableRow>
+               <TableHead>{t("grievances.reference")}</TableHead>
+@@ -84,7 +93,7 @@ export default async function GrievancesPage() {
+                   </Link>
+                 </TableCell>
+                 <TableCell>
+-                  <Badge variant="outline">{formatStatusLabel(grievance.status)}</Badge>
++                  <Badge variant="outline">{formatStatusLabel(grievance.status, locale)}</Badge>
+                 </TableCell>
+                 <TableCell>{grievance.issue_category}</TableCell>
+                 <TableCell>
+@@ -92,11 +101,11 @@ export default async function GrievancesPage() {
+                     ? (profileNameById.get(grievance.assigned_gro_id) ?? t("grievances.unassigned"))
+                     : t("grievances.unassigned")}
+                 </TableCell>
+-                <TableCell>{new Date(grievance.registered_at).toLocaleDateString()}</TableCell>
++                <TableCell>{formatIstDate(grievance.registered_at, locale)}</TableCell>
+               </TableRow>
+             ))}
+           </TableBody>
+-        </Table>
++        </Table></div></>
+       )}
+     </div>
+   );
+diff --git a/src/app/globals.css b/src/app/globals.css
+index c26a462..3d5d459 100644
+--- a/src/app/globals.css
++++ b/src/app/globals.css
+@@ -49,7 +49,7 @@
+ }
+ 
+ :root {
+-  --background: oklch(1 0 0);
++  --background: oklch(0.975 0.005 255);
+   --foreground: oklch(0.145 0 0);
+   --card: oklch(1 0 0);
+   --card-foreground: oklch(0.145 0 0);
+@@ -125,8 +125,10 @@
+   }
+   body {
+     @apply bg-background text-foreground;
++    line-height: 1.6;
+   }
++  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+   html {
+     @apply font-sans;
+   }
+-}
+\ No newline at end of file
++}
+diff --git a/src/components/layout/app-shell.tsx b/src/components/layout/app-shell.tsx
+index f033d11..8032886 100644
+--- a/src/components/layout/app-shell.tsx
++++ b/src/components/layout/app-shell.tsx
+@@ -6,6 +6,7 @@ import { TopBar } from "@/components/layout/top-bar";
+ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+ import { useLocale } from "@/i18n/locale-context";
+ import type { AppRole } from "@/types/database";
++import { ROLE_LABELS } from "@/config/roles";
+ 
+ export function AppShell({
+   fullName,
+@@ -17,13 +18,14 @@ export function AppShell({
+   children: React.ReactNode;
+ }) {
+   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+-  const { t } = useLocale();
++  const { t, locale } = useLocale();
+ 
+   return (
+     <div className="flex min-h-screen">
+       <aside className="hidden w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground lg:flex">
+         <div className="flex h-14 items-center px-4 text-lg font-semibold">{t("app.name")}</div>
+         <SidebarNav roles={roles} />
++        <div className="mt-auto border-t border-sidebar-border p-4 text-sm"><p className="font-medium">{fullName}</p><p className="mt-1 text-xs text-sidebar-foreground/75">{roles.map((role) => ROLE_LABELS[role][locale]).join(" · ")}</p></div>
+       </aside>
+ 
+       <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+diff --git a/src/components/layout/sidebar-nav.tsx b/src/components/layout/sidebar-nav.tsx
+index ffaf3fa..82c3db2 100644
+--- a/src/components/layout/sidebar-nav.tsx
++++ b/src/components/layout/sidebar-nav.tsx
+@@ -16,7 +16,7 @@ const NAV_ITEMS: {
+   roles?: AppRole[];
+ }[] = [
+   { href: "/dashboard", labelKey: "nav.dashboard", icon: LayoutDashboard },
+-  { href: "/grievances", labelKey: "nav.grievances", icon: FileText },
++  { href: "/grievances", labelKey: "nav.grievances", icon: FileText, roles: ["mpdo", "departmental_gro", "reviewer"] },
+   {
+     href: "/field-enquiries",
+     labelKey: "nav.fieldEnquiries",
+@@ -31,7 +31,7 @@ export function SidebarNav({ roles, onNavigate }: { roles: AppRole[]; onNavigate
+ 
+   const visibleItems = NAV_ITEMS.filter(
+     (item) => !item.roles || item.roles.some((role) => roles.includes(role)),
+-  );
++  ).sort((a, b) => roles.length === 1 && roles[0] === "panchayat_secretary" ? (a.href === "/field-enquiries" ? -1 : b.href === "/field-enquiries" ? 1 : 0) : 0);
+ 
+   return (
+     <nav className="flex flex-col gap-1 px-2">
+@@ -44,7 +44,7 @@ export function SidebarNav({ roles, onNavigate }: { roles: AppRole[]; onNavigate
+             onClick={onNavigate}
+             aria-current={isActive ? "page" : undefined}
+             className={cn(
+-              "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
++              "flex min-h-11 items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+               isActive && "bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary",
+             )}
+           >
+diff --git a/src/features/atr/components/atr-draft-form.tsx b/src/features/atr/components/atr-draft-form.tsx
+index ce78403..3b5bd8e 100644
+--- a/src/features/atr/components/atr-draft-form.tsx
++++ b/src/features/atr/components/atr-draft-form.tsx
+@@ -1,6 +1,6 @@
+ "use client";
+ 
+-import { useState, type FormEvent } from "react";
++import { useEffect, useRef, useState, type FormEvent } from "react";
+ import { useRouter } from "next/navigation";
+ import { AlertCircle, Sparkles } from "lucide-react";
+ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+@@ -26,7 +26,7 @@ export function AtrDraftForm({
+   grievanceId: string;
+   initialDraft: AtrDraftData | null;
+ }) {
+-  const { t } = useLocale();
++  const { t, locale } = useLocale();
+   const router = useRouter();
+ 
+   const [atrReportId, setAtrReportId] = useState<string | null>(initialDraft?.id ?? null);
+@@ -40,6 +40,20 @@ export function AtrDraftForm({
+   const [isGenerating, setIsGenerating] = useState(false);
+   const [isSaving, setIsSaving] = useState(false);
+   const [isSubmitting, setIsSubmitting] = useState(false);
++  const operationInFlight = useRef(false);
++  const content = JSON.stringify([complaintSummaryTe, enquiryFindingsTe, actionsTakenTe, resolutionOutcomeTe, pendingActions]);
++  const [savedContent, setSavedContent] = useState(() => JSON.stringify([
++    initialDraft?.complaintSummaryTe ?? "", initialDraft?.enquiryFindingsTe ?? "",
++    initialDraft?.actionsTakenTe ?? "", initialDraft?.resolutionOutcomeTe ?? "", initialDraft?.pendingActions ?? "",
++  ]));
++  const isDirty = content !== savedContent;
++
++  useEffect(() => {
++    if (!isDirty) return;
++    const protect = (event: BeforeUnloadEvent) => { event.preventDefault(); };
++    window.addEventListener("beforeunload", protect);
++    return () => window.removeEventListener("beforeunload", protect);
++  }, [isDirty]);
+ 
+   async function handleGenerate() {
+     setError(null);
+@@ -73,6 +87,8 @@ export function AtrDraftForm({
+ 
+   async function handleSave(event: FormEvent<HTMLFormElement>) {
+     event.preventDefault();
++    if (operationInFlight.current || isGenerating) return;
++    operationInFlight.current = true;
+     setError(null);
+     setIsSaving(true);
+     try {
+@@ -95,16 +111,19 @@ export function AtrDraftForm({
+         throw new Error(json.error?.message ?? "Failed to save the ATR draft.");
+       }
+       setAtrReportId(json.data.id);
++      setSavedContent(content);
+       router.refresh();
+     } catch (saveError) {
+       setError(saveError instanceof Error ? saveError.message : "Failed to save the ATR draft.");
+     } finally {
++      operationInFlight.current = false;
+       setIsSaving(false);
+     }
+   }
+ 
+   async function handleSubmit() {
+-    if (!atrReportId) return;
++    if (!atrReportId || isDirty || isGenerating || operationInFlight.current) return;
++    operationInFlight.current = true;
+     setError(null);
+     setIsSubmitting(true);
+     try {
+@@ -117,6 +136,7 @@ export function AtrDraftForm({
+     } catch (submitError) {
+       setError(submitError instanceof Error ? submitError.message : "Failed to submit the ATR.");
+     } finally {
++      operationInFlight.current = false;
+       setIsSubmitting(false);
+     }
+   }
+@@ -125,13 +145,14 @@ export function AtrDraftForm({
+     <Card>
+       <CardHeader className="flex flex-row items-center justify-between">
+         <CardTitle className="text-base">{t("atr.title")}</CardTitle>
+-        <Button type="button" variant="outline" size="sm" onClick={handleGenerate} disabled={isGenerating}>
++        <Button type="button" variant="outline" size="sm" onClick={handleGenerate} disabled={isGenerating || isSaving || isSubmitting}>
+           <Sparkles className="size-4" />
+           {isGenerating ? t("atr.generating") : t("atr.generateDraft")}
+         </Button>
+       </CardHeader>
+       <CardContent>
+         <form className="flex flex-col gap-3" onSubmit={handleSave}>
++          <fieldset disabled={isSubmitting} className="flex flex-col gap-3">
+           <div className="flex flex-col gap-1.5">
+             <Label htmlFor="atr-complaint-summary">{t("atr.complaintSummaryLabel")}</Label>
+             <Textarea
+@@ -203,18 +224,21 @@ export function AtrDraftForm({
+             </Alert>
+           ) : null}
+ 
++          {isDirty ? <p role="status" className="text-sm text-muted-foreground">{locale === "te" ? "సమర్పించే ముందు మార్పులను సేవ్ చేయండి." : "Save your changes before submitting."}</p> : null}
++
+           <div className="flex gap-2">
+-            <Button type="submit" variant="outline" disabled={isSaving}>
++            <Button type="submit" variant="outline" disabled={isGenerating || isSaving || isSubmitting}>
+               {isSaving ? t("atr.saving") : t("atr.saveDraft")}
+             </Button>
+             <Button
+               type="button"
+-              disabled={!atrReportId || isSubmitting}
++              disabled={!atrReportId || isDirty || isGenerating || isSubmitting || isSaving}
+               onClick={handleSubmit}
+             >
+               {isSubmitting ? t("atr.submitting") : t("atr.submit")}
+             </Button>
+           </div>
++          </fieldset>
+         </form>
+       </CardContent>
+     </Card>
+diff --git a/src/features/field-enquiries/components/field-visit-form.tsx b/src/features/field-enquiries/components/field-visit-form.tsx
+index 4decb48..4a8524b 100644
+--- a/src/features/field-enquiries/components/field-visit-form.tsx
++++ b/src/features/field-enquiries/components/field-visit-form.tsx
+@@ -11,15 +11,12 @@ import { Label } from "@/components/ui/label";
+ import { Textarea } from "@/components/ui/textarea";
+ import { useLocale } from "@/i18n/locale-context";
+ import { uploadEvidenceFile } from "@/lib/storage/evidence";
++import { todayInIst } from "@/lib/utils/date";
+ import {
+   ALLOWED_ATTACHMENT_MIME_TYPES,
+   MAX_ATTACHMENT_SIZE_BYTES,
+ } from "@/lib/validations/attachments";
+ 
+-function todayIsoDate(): string {
+-  return new Date().toISOString().slice(0, 10);
+-}
+-
+ export function FieldVisitForm({
+   fieldEnquiryId,
+   grievanceId,
+@@ -27,10 +24,10 @@ export function FieldVisitForm({
+   fieldEnquiryId: string;
+   grievanceId: string;
+ }) {
+-  const { t } = useLocale();
++  const { t, locale } = useLocale();
+   const router = useRouter();
+ 
+-  const [visitDate, setVisitDate] = useState(todayIsoDate());
++  const [visitDate, setVisitDate] = useState(todayInIst());
+   const [observationsTe, setObservationsTe] = useState("");
+   const [observationsEn, setObservationsEn] = useState("");
+   const [citizenParticipation, setCitizenParticipation] = useState("");
+@@ -40,6 +37,9 @@ export function FieldVisitForm({
+   const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
+   const [error, setError] = useState<string | null>(null);
+   const [isSubmitting, setIsSubmitting] = useState(false);
++  const [savedVisitId, setSavedVisitId] = useState<string | null>(null);
++  const [uploadedPath, setUploadedPath] = useState<string | null>(null);
++  const [uncertain, setUncertain] = useState(false);
+ 
+   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+     event.preventDefault();
+@@ -64,28 +64,35 @@ export function FieldVisitForm({
+ 
+     setIsSubmitting(true);
+     try {
+-      const response = await fetch(`/api/field-enquiries/${fieldEnquiryId}/visits`, {
+-        method: "POST",
+-        headers: { "Content-Type": "application/json" },
+-        body: JSON.stringify({
+-          visitDate,
+-          observationsTe: observationsTe.trim(),
+-          observationsEn: observationsEn.trim() || undefined,
+-          citizenParticipation: citizenParticipation.trim() || undefined,
+-          causeIdentified: causeIdentified.trim() || undefined,
+-          actionRecommended: actionRecommended.trim() || undefined,
+-          followUpRequired,
+-        }),
+-      });
+-      const json = await response.json();
+-      if (!response.ok || !json.success) {
+-        throw new Error(json.error?.message ?? "Failed to submit the field visit.");
++      let fieldVisitId = savedVisitId;
++      if (!fieldVisitId) {
++        let response: Response;
++        let json;
++        try {
++          response = await fetch(`/api/field-enquiries/${fieldEnquiryId}/visits`, {
++            method: "POST",
++            headers: { "Content-Type": "application/json" },
++            body: JSON.stringify({ visitDate, observationsTe: observationsTe.trim(),
++              observationsEn: observationsEn.trim() || undefined,
++              citizenParticipation: citizenParticipation.trim() || undefined,
++              causeIdentified: causeIdentified.trim() || undefined,
++              actionRecommended: actionRecommended.trim() || undefined, followUpRequired }),
++          });
++          json = await response.json();
++        } catch {
++          setUncertain(true);
++          throw new Error(locale === "te" ? "సమర్పణ స్థితిని నిర్ధారించలేకపోయాం. మళ్లీ సమర్పించే ముందు పేజీని తెరిచి నివేదిక నమోదైందో చూడండి." : "The submission result is unknown. Reopen this page and check whether the report was saved before trying again.");
++        }
++        if (!response.ok || !json.success) {
++          throw new Error(json.error?.message ?? "Failed to submit the field visit.");
++        }
++        fieldVisitId = json.data.id as string;
++        setSavedVisitId(fieldVisitId);
+       }
+ 
+-      const fieldVisitId: string = json.data.id;
+-
+-      if (evidenceFile) {
+-        const { storagePath } = await uploadEvidenceFile({ grievanceId, file: evidenceFile });
++      if (evidenceFile && fieldVisitId) {
++        const storagePath = uploadedPath ?? (await uploadEvidenceFile({ grievanceId, file: evidenceFile })).storagePath;
++        setUploadedPath(storagePath);
+         const attachmentResponse = await fetch("/api/attachments", {
+           method: "POST",
+           headers: { "Content-Type": "application/json" },
+@@ -196,10 +203,12 @@ export function FieldVisitForm({
+           id="evidence-file"
+           type="file"
+           accept="application/pdf,image/jpeg,image/png"
++          disabled={Boolean(savedVisitId)}
+           onChange={(event) => setEvidenceFile(event.target.files?.[0] ?? null)}
+         />
+       </div>
+ 
++      {savedVisitId ? <p role="status" className="text-sm">{locale === "te" ? "నివేదిక సేవ్ అయింది. ఆధారాన్ని అప్‌లోడ్ చేయడం పూర్తి చేయండి." : "The report is saved. Complete the evidence upload."}</p> : null}
+       {error ? (
+         <Alert variant="destructive">
+           <AlertCircle />
+@@ -207,12 +216,12 @@ export function FieldVisitForm({
+         </Alert>
+       ) : null}
+ 
+-      <Button type="submit" disabled={isSubmitting} className="w-fit">
++      <Button type="submit" disabled={isSubmitting || uncertain} className="w-full sm:w-fit">
+         {isSubmitting
+           ? evidenceFile
+             ? t("fieldEnquiries.uploading")
+             : t("fieldEnquiries.submitting")
+-          : t("fieldEnquiries.submit")}
++          : savedVisitId ? (locale === "te" ? "ఆధారాన్ని మళ్లీ అప్‌లోడ్ చేయండి" : "Retry evidence upload") : t("fieldEnquiries.submit")}
+       </Button>
+     </form>
+   );
+diff --git a/src/features/grievances/components/activity-log-list.tsx b/src/features/grievances/components/activity-log-list.tsx
+index 4883360..eeb2700 100644
+--- a/src/features/grievances/components/activity-log-list.tsx
++++ b/src/features/grievances/components/activity-log-list.tsx
+@@ -1,6 +1,7 @@
+ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+ import { Badge } from "@/components/ui/badge";
+ import { getActivityIcon, getActivityLabel } from "@/lib/workflow/activity-labels";
++import { formatIstDate } from "@/lib/utils/date";
+ import { formatStatusLabel } from "@/lib/utils/format-status";
+ import { translate, type Locale } from "@/i18n/translations";
+ 
+@@ -50,14 +51,14 @@ export function ActivityTimeline({ entries, locale }: { entries: ActivityLogEntr
+                       <span className="font-medium">{getActivityLabel(entry.actionType, t)}</span>
+                       {entry.previousStatus && entry.newStatus ? (
+                         <span className="flex items-center gap-1 text-xs">
+-                          <Badge variant="outline">{formatStatusLabel(entry.previousStatus)}</Badge>
++                          <Badge variant="outline">{formatStatusLabel(entry.previousStatus, locale)}</Badge>
+                           <span aria-hidden="true">&rarr;</span>
+-                          <Badge variant="outline">{formatStatusLabel(entry.newStatus)}</Badge>
++                          <Badge variant="outline">{formatStatusLabel(entry.newStatus, locale)}</Badge>
+                         </span>
+                       ) : null}
+                     </div>
+                     <div className="flex flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground">
+-                      <span>{new Date(entry.createdAt).toLocaleString()}</span>
++                      <span>{formatIstDate(entry.createdAt, locale, true)}</span>
+                       {entry.actorName ? <span>&middot; {entry.actorName}</span> : null}
+                     </div>
+                     {entry.description ? (
+diff --git a/src/i18n/locale-context.tsx b/src/i18n/locale-context.tsx
+index b3c8632..c1da647 100644
+--- a/src/i18n/locale-context.tsx
++++ b/src/i18n/locale-context.tsx
+@@ -1,6 +1,7 @@
+ "use client";
+ 
+ import { createContext, useCallback, useContext, useMemo, useState } from "react";
++import { useRouter } from "next/navigation";
+ import {
+   LOCALE_COOKIE_NAME,
+   translate,
+@@ -24,11 +25,14 @@ export function LocaleProvider({
+   children: React.ReactNode;
+ }) {
+   const [locale, setLocaleState] = useState<Locale>(initialLocale);
++  const router = useRouter();
+ 
+   const setLocale = useCallback((next: Locale) => {
+     setLocaleState(next);
++    document.documentElement.lang = next;
+     document.cookie = `${LOCALE_COOKIE_NAME}=${next}; path=/; max-age=31536000; samesite=lax`;
+-  }, []);
++    router.refresh();
++  }, [router]);
+ 
+   const value = useMemo<LocaleContextValue>(
+     () => ({
+diff --git a/src/lib/utils/format-status.ts b/src/lib/utils/format-status.ts
+index f212a58..68af4d9 100644
+--- a/src/lib/utils/format-status.ts
++++ b/src/lib/utils/format-status.ts
+@@ -1,13 +1,26 @@
+-/**
+- * Cheap, universal readability formatting for the raw grievance_status
+- * enum values (e.g. "under_review" -> "Under review"). This is not a
+- * translation — PrajaSetu's status vocabulary is deliberately presented in
+- * English/transliterated form everywhere it appears (see
+- * WORKFLOW_AND_STATE_MODEL.md: "These are PrajaSetu application statuses"),
+- * so a full Telugu status dictionary is out of scope here; this just
+- * avoids showing raw snake_case to officers.
+- */
+-export function formatStatusLabel(status: string): string {
++import type { Locale } from "@/i18n/translations";
++
++const labels: Record<string, [string, string]> = {
++  registered: ["Registered", "నమోదైంది"],
++  assigned: ["Assigned", "కేటాయించబడింది"],
++  under_review: ["Under review", "పరిశీలనలో ఉంది"],
++  awaiting_clarification: ["Awaiting clarification", "స్పష్టత కోసం ఎదురుచూస్తోంది"],
++  field_enquiry_assigned: ["Field enquiry assigned", "క్షేత్ర విచారణ కేటాయించబడింది"],
++  action_in_progress: ["Action in progress", "చర్య పురోగతిలో ఉంది"],
++  atr_submitted: ["ATR submitted", "ATR సమర్పించబడింది"],
++  returned_for_action: ["Returned for action", "తదుపరి చర్యకు తిరిగి పంపబడింది"],
++  transferred: ["Transferred", "బదిలీ చేయబడింది"],
++  escalated: ["Escalated", "ఉన్నతాధికారులకు పంపబడింది"],
++  closed: ["Closed", "మూసివేయబడింది"],
++  in_progress: ["In progress", "పురోగతిలో ఉంది"],
++  submitted: ["Submitted", "సమర్పించబడింది"],
++  cancelled: ["Cancelled", "రద్దు చేయబడింది"],
++};
++
++export function formatStatusLabel(status: string, locale: Locale = "en"): string {
++  const label = labels[status];
++  if (label) return label[locale === "te" ? 1 : 0];
++  if (locale === "te") return "స్థితి అందుబాటులో లేదు";
+   const spaced = status.replace(/_/g, " ");
+   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+ }
+diff --git a/src/lib/workflow/transitions.ts b/src/lib/workflow/transitions.ts
+index b5cd525..64f68a8 100644
+--- a/src/lib/workflow/transitions.ts
++++ b/src/lib/workflow/transitions.ts
+@@ -4,12 +4,9 @@ import type { AppRole, GrievanceStatus } from "@/types/database";
+  * Application-layer grievance status transition rules, matching
+  * prajasetu-project-docs/docs/WORKFLOW_AND_STATE_MODEL.md sections 3-4.
+  *
+- * This is deliberately the primary enforcement point for *which* role may
+- * make *which* transition and what data it requires — the database layer
+- * (see supabase/migrations/0010_workflow_functions.sql) only guards against
+- * no-op transitions and leaving the terminal `closed` status, by design, so
+- * business rules live in one place as the workflow grows across upcoming
+- * features (field enquiries, ATR, review decisions).
++ * Used for presentation and early validation. The database must independently
++ * enforce the same matrix: see 0015_authorize_status_transitions.sql. Keep
++ * both definitions synchronized and verify the SQL with actual database roles.
+  *
+  * Note: `registered -> assigned` is intentionally absent here — it only
+  * happens via `assignGrievance` (public.assign_grievance), not this generic
+diff --git a/src/services/ai-assist.service.ts b/src/services/ai-assist.service.ts
+index 0e4cbf5..5aac40a 100644
+--- a/src/services/ai-assist.service.ts
++++ b/src/services/ai-assist.service.ts
+@@ -31,12 +31,13 @@ async function recordAiGeneration(
+     input_refs: params.inputRefs,
+     output: params.output,
+     validation_passed: true,
++    generation_time_ms: params.generationTimeMs,
++    input_tokens: params.inputTokens,
++    output_tokens: params.outputTokens,
+   });
+ 
+-  // The officer already has a usable draft even if the trace record fails
+-  // to save; log it instead of failing the whole request.
+   if (error) {
+-    console.error("Failed to record ai_generations entry:", error);
++    throw new ApiError("SERVICE_UNAVAILABLE", "AI output could not be recorded. Please try again or continue manually.");
+   }
+ }
+ 
+@@ -99,19 +100,28 @@ export async function generateAtrDraft(
+ ) {
+   const grievance = await loadGrievanceOrThrow(client, params.grievanceId);
+ 
+-  const [{ data: fieldEnquiries }, { data: actionRecords }] = await Promise.all([
++  const [enquiryResult, actionResult] = await Promise.all([
+     client.from("field_enquiries").select("id").eq("grievance_id", params.grievanceId),
+     client.from("action_records").select("description_te").eq("grievance_id", params.grievanceId),
+   ]);
++  if (enquiryResult.error || actionResult.error) {
++    throw new ApiError("SERVICE_UNAVAILABLE", "Unable to load the records needed for an ATR draft. Please try again or continue manually.");
++  }
++  const fieldEnquiries = enquiryResult.data;
++  const actionRecords = actionResult.data;
+ 
+   const fieldEnquiryIds = (fieldEnquiries ?? []).map((enquiry) => enquiry.id);
+-  const { data: fieldVisits } =
++  const visitResult =
+     fieldEnquiryIds.length > 0
+       ? await client
+           .from("field_visits")
+           .select("observations_te, cause_identified, action_recommended")
+           .in("field_enquiry_id", fieldEnquiryIds)
+       : { data: [] };
++  if ("error" in visitResult && visitResult.error) {
++    throw new ApiError("SERVICE_UNAVAILABLE", "Unable to load field findings for the ATR draft. Please try again or continue manually.");
++  }
++  const fieldVisits = visitResult.data;
+ 
+   const fieldFindings = (fieldVisits ?? []).map((visit) =>
+     [visit.observations_te, visit.cause_identified, visit.action_recommended].filter(Boolean).join(" | "),
+diff --git a/PRODUCTION-READINESS-PLAN.md b/PRODUCTION-READINESS-PLAN.md
+new file mode 100644
+index 0000000..4df0b1c
+--- /dev/null
++++ b/PRODUCTION-READINESS-PLAN.md
+@@ -0,0 +1,40 @@
++# Production readiness remediation plan
++
++Statuses describe work in this checkout; no database migration has been deployed.
++
++| Finding / phase | Severity | Status | Work and remaining verification |
++| --- | --- | --- | --- |
++| Direct status RPC bypass | Critical | Implemented | `0015_authorize_status_transitions.sql` adds transactional matrix and role checks. Test with real Supabase roles, claims and the complete migration set before deployment. |
++| Direct table writes and forged audit events | Critical | Not started | Inventory grants and policy effects; replace unsafe writes without breaking legitimate operations. |
++| Evidence ownership, recovery and idempotency | High | Not started | Requires coordinated storage and database design and isolated integration tests. |
++| ATR stale submission | High | In progress | `atr-draft-form.tsx` blocks dirty submission and overlapping requests; two interaction tests pass. Concurrent edits across sessions still need database version checks and tests. |
++| Role-specific dashboards, queues and workspaces | High | Not started | Preserve role combination, scope and workflow. |
++| Localization and accessibility | Medium | In progress | Locale changes now refresh server components. Complete translations, native review, responsive and assistive technology testing remain. |
++| AI incomplete context and auditability | High | In progress | `ai-assist.service.ts` fails on source read or trace write errors and records token/timing metadata; isolated/provider privacy verification remains. |
++| Real-role integration and E2E tests | Critical | Blocked | No isolated Supabase project is configured; never target an unknown or production project. |
++| Infrastructure and operations | Critical | Blocked | Administrator verification of configuration, monitoring, backups, restore, retention and rollback is required. |
++
++The 0015 change intentionally denies direct RPC transitions outside the existing application matrix, including direct closure. Approval remains in the dedicated review function. Deploy only after isolated testing and review; historical records are not rewritten.
++
++## Preliminary permission matrix
++
++This is an inventory and desired direction, not evidence that deployed grants match these migrations. Migration 0009 grants table privileges broadly; RLS still controls rows. Effective grants must be checked in the isolated and deployed databases.
++
++| Object | Existing authenticated write / execute path | Intended allowed actor and reason | Status / concern |
++| --- | --- | --- | --- |
++| `update_grievance_status` | RPC execute; currently accepts any transition by a user with grievance access | In-scope GRO or MPDO for the existing transition matrix | 0015 proposed; real-role tests blocked |
++| `assign_grievance` | RPC execute | In-scope MPDO assigns; RPC checks role and scope | Existing; independent role/scope audit needed |
++| `field_enquiries` | Direct insert/update policy plus creation RPC | In-scope GRO/MPDO creates via RPC; assigned secretary submits via visit RPC | Direct update policy too broad |
++| `field_visits` | Assigned secretary direct insert plus submit RPC | Assigned secretary submits via RPC so enquiry, grievance and history remain consistent | Direct insert bypasses status and history changes |
++| `review_decisions` | Reviewer direct insert plus review RPC | In-scope reviewer uses review RPC for decision and status atomically | Direct insert bypasses workflow |
++| `activity_logs` | Direct insert for any user with access; update/delete lack policies | Trusted workflow functions append authenticated actor and generated event | Arbitrary inserts and actor spoofing possible |
++| `grievance_assignments` | In-scope MPDO/GRO direct insert plus assignment RPC | In-scope MPDO uses RPC to keep assignment and history consistent | Direct insert bypasses grievance update |
++| `action_records` | In-scope GRO direct insert | GRO records action; verify stage, actor and scope requirements | Existing path must be preserved or replaced transactionally |
++| `atr_reports` | GRO direct draft insert/update plus submission RPC | Authorized GRO edits own draft; submit via RPC | Draft update policy and concurrent edits require review |
++| `attachments` / storage objects | Accessible-grievance user direct insert / upload | Authorized actor uploads and links verified object to a related entity | Ownership, path, existence and retry integrity not enforced |
++| `grievances` | MPDO direct insert; mutation through RPC | In-scope MPDO imports; workflows change status through authorized RPCs | Validate import fields and role-specific scope |
++| `profiles` | Self update subject to privilege guard | Active officer updates own allowed profile fields | Verify inactive users and role/scope guard in live environment |
++| `ai_generations` | Requesting user inserts when grievance accessible | AI service records its own request with reliable trace metadata | Direct event authenticity and retention policy require review |
++| Reference tables | No authenticated write policies found | Administrative maintenance only | Verify effective grants and policies |
++
++SECURITY DEFINER inventory: `current_user_roles`, `has_role`, `current_user_mandal_id`, `current_user_department_id`, `current_user_gram_panchayat_id`, `can_access_grievance`, `update_grievance_status`, `assign_grievance`, `create_field_enquiry`, `submit_field_visit`, `submit_atr_report`, `update_grievance_summary`, and `record_review_decision`. Each definition sets `search_path = public`; the existing blanket function grants and role-specific scope across combined roles need independent review for every entry point.
+diff --git a/PRODUCTION-READINESS-REPORT.md b/PRODUCTION-READINESS-REPORT.md
+new file mode 100644
+index 0000000..1107fd2
+--- /dev/null
++++ b/PRODUCTION-READINESS-REPORT.md
+@@ -0,0 +1,32 @@
++# Production readiness remediation report
++
++## Status
++
++**Not production ready.** This is a partial remediation on `ui-ux-upgrade`. No migrations have been applied and no deployment has been performed. The critical RPC bypass has a proposed forward-only fix, but it has not been tested against an isolated Supabase instance. Direct table-write bypasses and evidence integrity remain open.
++
++## Changes in this remediation
++
++- `supabase/migrations/0015_authorize_status_transitions.sql` implements the existing generic transition matrix in the locked database transaction, including actor role, role-specific grievance scope, required descriptions and destinations. Generic direct closure is rejected; the existing review RPC remains the closure path. This migration changes the behavior of callers that relied on bypassing the application rules. It is **unverified and must not be deployed without isolated testing**. No historical data is modified by the migration itself.
++- The ATR form blocks submission until visible edits are saved and prevents overlapping save/submit actions. Interaction tests cover edited content and failed saves. Concurrent changes across sessions still require server-side optimistic versioning or equivalent transactional guarantees; this change does not establish that the latest saved version cannot be changed by another session.
++- AI generation now fails if required field enquiry, visit or action reads fail, and fails closed if generation trace storage fails. Timing and token metadata are included in trace inserts. Manual work remains available. Actual provider privacy, retention and production database behavior need verification.
++- Language changes request a server component refresh after setting the language cookie. Complete translation and native Telugu review remain outstanding.
++
++The working tree also includes the earlier uncommitted UI work. It has been preserved and is included in the patch and ZIP; the deliverables are not a clean-room diff of this remediation alone.
++
++## Open critical and high risks
++
++1. Unsafe direct writes to field enquiries, field visits, review decisions, assignments and audit logs remain possible under existing grants/policies. Multi-role scoping across all other RPCs also requires review.
++2. Attachment ownership, storage validation, deduplication and durable upload recovery are not implemented. Avoid real evidence until fixed and verified.
++3. The proposed SQL migration has not been executed against actual database roles or JWT claims. It cannot be treated as a confirmed vulnerability fix.
++4. Cross-session ATR concurrency, complete journeys, role-based dashboards and queues, grievance filtering and review workspace, accessible device QA and comprehensive bilingual coverage remain incomplete.
++5. Production Supabase policies/grants, backups, recovery, monitoring, retention, rate limits, credentials, privacy agreements and operational ownership have not been independently verified.
++
++## Verification and next database steps
++
++See `PRODUCTION-READINESS-PLAN.md` for the preliminary permission matrix and phase status. Full lint, TypeScript typecheck, production build, and the Vitest suite (33 tests across eight files) passed. After the final ATR interaction adjustment, its two tests and lint were rerun successfully, and the production build passed again. Existing automated integration coverage does not exercise a real database or complete officer journeys. End-to-end, database authorization, storage recovery, accessibility and native Telugu checks were not performed.
++
++Docker is inaccessible from this sandbox; no local Supabase project is configured. A temporary local PostgreSQL cluster initialized successfully but could not start because the sandbox could not create its restricted server token. The temporary cluster was removed. No existing database was contacted or modified.
++
++For an isolated verification environment, a maintainer should use a separate disposable checkout and independently installed Supabase CLI and Docker. Run `supabase init` there if needed, then `supabase start` and `supabase db reset --local` only after confirming it targets that disposable local instance. Apply all migrations including 0015 to the isolated instance, populate fictional role/scope fixtures, and test authenticated direct RPC calls for allowed and denied transitions, missing fields, closure, reopening, multi-role cross-scope behavior and inactive users. Also test all direct table writes identified in the plan. These are required tests, not a claim that an executable complete test suite already exists. Never use production credentials or run resets against production.
++
++Only after those tests pass should a new migration address table-write policies; then repeat the real-role tests before designing evidence changes. Deploy migrations in numeric order only after database backup, review, staging verification and an approved rollout/rollback procedure.
+diff --git a/src/lib/utils/date.ts b/src/lib/utils/date.ts
+new file mode 100644
+index 0000000..1675275
+--- /dev/null
++++ b/src/lib/utils/date.ts
+@@ -0,0 +1,18 @@
++import type { Locale } from "@/i18n/translations";
++
++export function formatIstDate(value: string, locale: Locale, includeTime = false): string {
++  const date = new Date(value);
++  if (Number.isNaN(date.getTime())) return "—";
++  return new Intl.DateTimeFormat(locale === "te" ? "te-IN" : "en-IN", {
++    timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric",
++    ...(includeTime ? { hour: "numeric", minute: "2-digit" } : {}),
++  }).format(date);
++}
++
++export function todayInIst(now = new Date()): string {
++  const parts = new Intl.DateTimeFormat("en-CA", {
++    timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
++  }).formatToParts(now);
++  const get = (type: string) => parts.find((part) => part.type === type)?.value;
++  return [get("year"), get("month"), get("day")].join("-");
++}
+diff --git a/src/lib/workflow/next-action.ts b/src/lib/workflow/next-action.ts
+new file mode 100644
+index 0000000..bf49ed4
+--- /dev/null
++++ b/src/lib/workflow/next-action.ts
+@@ -0,0 +1,16 @@
++import type { AppRole, GrievanceStatus } from "@/types/database";
++import type { Locale } from "@/i18n/translations";
++
++/** Describes actions offered by the existing screens, without granting permissions. */
++export function nextAction(status: GrievanceStatus, roles: AppRole[], locale: Locale): string {
++  let message: [string, string] = ["Check the available actions below.", "అందుబాటులో ఉన్న చర్యలను కింద చూడండి."];
++  if (status === "registered" && roles.includes("mpdo")) message = ["Assign this grievance to a GRO.", "ఈ ఫిర్యాదును GROకి కేటాయించండి."];
++  else if (status === "atr_submitted" && roles.includes("reviewer")) message = ["Review the submitted ATR and record a decision.", "సమర్పించిన ATRను పరిశీలించి నిర్ణయాన్ని నమోదు చేయండి."];
++  else if (roles.includes("departmental_gro")) {
++    if (status === "assigned") message = ["Start reviewing this grievance.", "ఈ ఫిర్యాదు పరిశీలనను ప్రారంభించండి."];
++    else if (status === "under_review") message = ["Review the complaint and choose the next step.", "ఫిర్యాదును పరిశీలించి తదుపరి చర్యను ఎంచుకోండి."];
++    else if (status === "awaiting_clarification") message = ["Follow up on the requested clarification.", "కోరిన స్పష్టతపై తదుపరి చర్య తీసుకోండి."];
++    else if (status === "action_in_progress" || status === "returned_for_action") message = ["Record the action taken and prepare the ATR.", "తీసుకున్న చర్యను నమోదు చేసి ATRను సిద్ధం చేయండి."];
++  }
++  return message[locale === "te" ? 1 : 0];
++}
+diff --git a/supabase/migrations/0015_authorize_status_transitions.sql b/supabase/migrations/0015_authorize_status_transitions.sql
+new file mode 100644
+index 0000000..be0d725
+--- /dev/null
++++ b/supabase/migrations/0015_authorize_status_transitions.sql
+@@ -0,0 +1,68 @@
++-- Enforce the existing application transition matrix at the database boundary.
++-- Assignment, enquiry, ATR submission and review remain in their dedicated RPCs.
++create or replace function public.update_grievance_status(
++  p_grievance_id uuid,
++  p_new_status public.grievance_status,
++  p_description text default null,
++  p_metadata jsonb default '{}'::jsonb
++)
++returns public.grievances
++language plpgsql
++security definer
++set search_path = public
++as $$
++declare
++  v_grievance public.grievances;
++  v_previous_status public.grievance_status;
++  v_gro_transition boolean;
++  v_mpdo_transition boolean;
++begin
++  if auth.uid() is null or not public.can_access_grievance(p_grievance_id) then
++    raise exception 'Not authorized to update this grievance.' using errcode = '42501';
++  end if;
++
++  select * into v_grievance from public.grievances where id = p_grievance_id for update;
++  if not found then
++    raise exception 'Grievance not found.' using errcode = 'P0002';
++  end if;
++  v_previous_status := v_grievance.status;
++
++  v_gro_transition := (v_previous_status = 'assigned' and p_new_status = 'under_review')
++    or (v_previous_status = 'under_review' and p_new_status in ('awaiting_clarification', 'action_in_progress'))
++    or (v_previous_status = 'awaiting_clarification' and p_new_status = 'under_review')
++    or (v_previous_status = 'returned_for_action' and p_new_status = 'action_in_progress');
++  v_mpdo_transition := v_previous_status not in ('closed', 'transferred', 'escalated')
++    and p_new_status in ('transferred', 'escalated');
++
++  if not v_gro_transition and not v_mpdo_transition then
++    raise exception 'Invalid grievance status transition.' using errcode = 'P0001';
++  end if;
++  -- Access via a different role must not confer this role's powers on an
++  -- otherwise out-of-scope grievance (for example, secretary + GRO).
++  if (v_gro_transition and not coalesce((public.has_role('departmental_gro') and
++       (v_grievance.assigned_gro_id = auth.uid() or
++        v_grievance.department_id = public.current_user_department_id())), false))
++     or (v_mpdo_transition and not coalesce((public.has_role('mpdo') and
++       v_grievance.mandal_id = public.current_user_mandal_id()), false)) then
++    raise exception 'Not authorized for this transition.' using errcode = '42501';
++  end if;
++  if (p_new_status = 'awaiting_clarification'
++      or v_previous_status = 'awaiting_clarification'
++      or v_mpdo_transition) and btrim(coalesce(p_description, '')) = '' then
++    raise exception 'A description is required.' using errcode = 'P0001';
++  end if;
++  if v_mpdo_transition and btrim(coalesce(p_metadata->>'destination', '')) = '' then
++    raise exception 'A destination authority is required.' using errcode = 'P0001';
++  end if;
++
++  update public.grievances set status = p_new_status where id = p_grievance_id
++    returning * into v_grievance;
++  insert into public.activity_logs (grievance_id, actor_id, action_type, previous_status, new_status, description, metadata)
++    values (p_grievance_id, auth.uid(), 'status_change', v_previous_status, p_new_status,
++            p_description, coalesce(p_metadata, '{}'::jsonb));
++  return v_grievance;
++end;
++$$;
++
++revoke execute on function public.update_grievance_status(uuid, public.grievance_status, text, jsonb) from public, anon;
++grant execute on function public.update_grievance_status(uuid, public.grievance_status, text, jsonb) to authenticated, service_role;
+diff --git a/tests/unit/ai-assist-reliability.test.ts b/tests/unit/ai-assist-reliability.test.ts
+new file mode 100644
+index 0000000..6e2c10a
+--- /dev/null
++++ b/tests/unit/ai-assist-reliability.test.ts
+@@ -0,0 +1,25 @@
++import { beforeEach, describe, expect, it, vi } from "vitest";
++import { generateAtrDraft, generatePetitionSummary } from "@/services/ai-assist.service";
++import type { SupabaseClient } from "@supabase/supabase-js";
++import type { Database } from "@/types/database";
++import { draftAtr, summarizePetition } from "@/services/ai.service";
++
++vi.mock("@/services/ai.service", () => ({ draftAtr: vi.fn(), summarizePetition: vi.fn() }));
++
++const grievanceQuery = () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { original_complaint_te: "test" }, error: null }) }) }) });
++
++describe("AI context and trace reliability", () => {
++  beforeEach(() => vi.clearAllMocks());
++
++  it("does not generate a draft when source records fail to load", async () => {
++    const client = { from: (table: string) => table === "grievances" ? grievanceQuery() : ({ select: () => ({ eq: async () => table === "field_enquiries" ? { data: null, error: { message: "failed" } } : { data: [], error: null } }) }) } as unknown as SupabaseClient<Database>;
++    await expect(generateAtrDraft(client, { grievanceId: "g", requestedBy: "u" })).rejects.toMatchObject({ code: "SERVICE_UNAVAILABLE" });
++    expect(draftAtr).not.toHaveBeenCalled();
++  });
++
++  it("does not return a generated summary if its trace could not be saved", async () => {
++    vi.mocked(summarizePetition).mockResolvedValueOnce({ output: {} as never, metadata: { model: "test", promptVersion: "1", generationTimeMs: 1, inputTokens: null, outputTokens: null } });
++    const client = { from: (table: string) => table === "grievances" ? grievanceQuery() : ({ insert: async () => ({ error: { message: "failed" } }) }) } as unknown as SupabaseClient<Database>;
++    await expect(generatePetitionSummary(client, { grievanceId: "g", requestedBy: "u" })).rejects.toMatchObject({ code: "SERVICE_UNAVAILABLE" });
++  });
++});
+diff --git a/tests/unit/atr-draft-form.test.tsx b/tests/unit/atr-draft-form.test.tsx
+new file mode 100644
+index 0000000..7032a41
+--- /dev/null
++++ b/tests/unit/atr-draft-form.test.tsx
+@@ -0,0 +1,40 @@
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
++import { cleanup, render, screen, waitFor } from "@testing-library/react";
++import userEvent from "@testing-library/user-event";
++import { AtrDraftForm } from "@/features/atr/components/atr-draft-form";
++
++vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
++vi.mock("@/i18n/locale-context", () => ({ useLocale: () => ({ locale: "en", t: (key: string) => key }) }));
++
++const draft = { id: "atr-1", complaintSummaryTe: "old", enquiryFindingsTe: "", actionsTakenTe: "action", resolutionOutcomeTe: "outcome", pendingActions: "" };
++
++describe("ATR draft submission", () => {
++  beforeEach(() => vi.stubGlobal("fetch", vi.fn()));
++  afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
++
++  it("requires edited content to be saved before submitting", async () => {
++    const user = userEvent.setup();
++    const fetchMock = vi.mocked(fetch);
++    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ success: true, data: { id: "atr-1" } }) } as Response);
++    render(<AtrDraftForm grievanceId="g-1" initialDraft={draft} />);
++    const submit = screen.getByRole("button", { name: "atr.submit" });
++    expect(submit).toBeEnabled();
++    await user.clear(screen.getByLabelText("atr.complaintSummaryLabel"));
++    await user.type(screen.getByLabelText("atr.complaintSummaryLabel"), "updated");
++    expect(submit).toBeDisabled();
++    await user.click(screen.getByRole("button", { name: "atr.saveDraft" }));
++    await waitFor(() => expect(submit).toBeEnabled());
++    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)).complaintSummaryTe).toBe("updated");
++  });
++
++  it("keeps submission disabled when saving fails", async () => {
++    const user = userEvent.setup();
++    vi.mocked(fetch).mockResolvedValueOnce({ ok: false, json: async () => ({ success: false, error: { message: "Save failed" } }) } as Response);
++    render(<AtrDraftForm grievanceId="g-1" initialDraft={draft} />);
++    await user.type(screen.getByLabelText("atr.complaintSummaryLabel"), " changed");
++    await user.click(screen.getByRole("button", { name: "atr.saveDraft" }));
++    await screen.findByText("Save failed");
++    expect(screen.getByRole("button", { name: "atr.submit" })).toBeDisabled();
++    expect(fetch).toHaveBeenCalledTimes(1);
++  });
++});
+diff --git a/tests/unit/workflow-presentation.test.ts b/tests/unit/workflow-presentation.test.ts
+new file mode 100644
+index 0000000..84bebd0
+--- /dev/null
++++ b/tests/unit/workflow-presentation.test.ts
+@@ -0,0 +1,21 @@
++import { describe, expect, it } from "vitest";
++import { nextAction } from "@/lib/workflow/next-action";
++import { formatStatusLabel } from "@/lib/utils/format-status";
++import { todayInIst } from "@/lib/utils/date";
++
++describe("workflow presentation", () => {
++  it("only prompts an eligible reviewer to review a submitted ATR", () => {
++    expect(nextAction("atr_submitted", ["reviewer"], "en")).toContain("Review");
++    expect(nextAction("atr_submitted", ["departmental_gro"], "en")).toContain("available actions");
++  });
++  it("handles combined roles without a role switch", () => {
++    expect(nextAction("registered", ["reviewer", "mpdo"], "en")).toContain("Assign");
++  });
++  it("uses localized labels for workflow and field statuses", () => {
++    expect(formatStatusLabel("under_review", "te")).toBe("పరిశీలనలో ఉంది");
++    expect(formatStatusLabel("submitted", "te")).toBe("సమర్పించబడింది");
++  });
++  it("uses the Indian calendar date around UTC midnight", () => {
++    expect(todayInIst(new Date("2026-12-18T20:00:00Z"))).toBe("2026-12-19");
++  });
++});

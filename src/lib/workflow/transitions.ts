@@ -4,12 +4,9 @@ import type { AppRole, GrievanceStatus } from "@/types/database";
  * Application-layer grievance status transition rules, matching
  * prajasetu-project-docs/docs/WORKFLOW_AND_STATE_MODEL.md sections 3-4.
  *
- * This is deliberately the primary enforcement point for *which* role may
- * make *which* transition and what data it requires — the database layer
- * (see supabase/migrations/0010_workflow_functions.sql) only guards against
- * no-op transitions and leaving the terminal `closed` status, by design, so
- * business rules live in one place as the workflow grows across upcoming
- * features (field enquiries, ATR, review decisions).
+ * Used for presentation and early validation. The database must independently
+ * enforce the same matrix: see 0015_authorize_status_transitions.sql. Keep
+ * both definitions synchronized and verify the SQL with actual database roles.
  *
  * Note: `registered -> assigned` is intentionally absent here — it only
  * happens via `assignGrievance` (public.assign_grievance), not this generic

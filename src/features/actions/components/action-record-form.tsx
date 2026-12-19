@@ -1,4 +1,5 @@
 "use client";
+import { errorLabel } from "@/i18n/labels";
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -19,7 +20,7 @@ import { useLocale } from "@/i18n/locale-context";
 import type { ActionRecordType } from "@/types/database";
 
 export function ActionRecordForm({ grievanceId }: { grievanceId: string }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const router = useRouter();
   const [actionType, setActionType] = useState<ActionRecordType>("action_taken");
   const [descriptionTe, setDescriptionTe] = useState("");
@@ -51,14 +52,18 @@ export function ActionRecordForm({ grievanceId }: { grievanceId: string }) {
       });
       const json = await response.json();
       if (!response.ok || !json.success) {
-        throw new Error(json.error?.message ?? "Failed to record the action.");
+        throw new Error(errorLabel(json.error?.code, locale));
       }
       setDescriptionTe("");
       setDescriptionEn("");
       setOutstandingDependency("");
       router.refresh();
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Failed to record the action.");
+      setError(
+        submitError instanceof Error && submitError.name === "Error"
+          ? submitError.message
+          : errorLabel("INTERNAL_ERROR", locale),
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -72,12 +77,18 @@ export function ActionRecordForm({ grievanceId }: { grievanceId: string }) {
       <CardContent>
         <form className="flex flex-col gap-3" onSubmit={handleSubmit}>
           <div className="flex flex-col gap-1.5">
-            <Label>{t("actions.actionTypeLabel")}</Label>
+            <Label htmlFor="action-type">{t("actions.actionTypeLabel")}</Label>
             <Select
               value={actionType}
-              onValueChange={(value) => setActionType((value as ActionRecordType) ?? "action_taken")}
+              onValueChange={(value) =>
+                setActionType((value as ActionRecordType) ?? "action_taken")
+              }
             >
-              <SelectTrigger className="w-full">
+              <SelectTrigger
+                id="action-type"
+                aria-label={t("actions.actionTypeLabel")}
+                className="w-full"
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

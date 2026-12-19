@@ -4,14 +4,7 @@ import type { AttachmentEntityType, Database } from "@/types/database";
 
 type Client = SupabaseClient<Database>;
 
-/**
- * Records evidence metadata after the file itself has already been
- * uploaded to the private `grievance-evidence` storage bucket. A direct
- * table insert (rather than an RPC) is sufficient here: no grievance status
- * change is involved, and the existing `attachments_insert` RLS policy
- * (can_access_grievance + uploaded_by = auth.uid()) is the complete
- * authorization rule.
- */
+/** Writes use the validated transactional RPCs in migration 0016; actor identity is derived in PostgreSQL. */
 export async function recordAttachment(
   client: Client,
   params: {
@@ -25,9 +18,8 @@ export async function recordAttachment(
     fileSizeBytes: number;
   },
 ) {
-  const { data, error } = await client
-    .from("attachments")
-    .insert({
+  const { data, error } = await client.rpc("record_evidence", {
+    p_content: {
       entity_type: params.entityType,
       entity_id: params.entityId,
       grievance_id: params.grievanceId,
@@ -36,9 +28,8 @@ export async function recordAttachment(
       file_name: params.fileName,
       mime_type: params.mimeType,
       file_size_bytes: params.fileSizeBytes,
-    })
-    .select()
-    .single();
+    },
+  });
 
   if (error) {
     throw mapSupabaseRpcError(error);

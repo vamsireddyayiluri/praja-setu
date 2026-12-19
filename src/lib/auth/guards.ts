@@ -12,7 +12,7 @@ import type { AppRole } from "@/types/database";
  */
 export async function requireUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();
-  if (!user) {
+  if (!user || !user.isActive) {
     redirect("/login");
   }
   return user;

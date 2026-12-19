@@ -2,10 +2,127 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { ApiError } from "@/lib/utils/api-response";
 import { mapSupabaseRpcError } from "@/lib/utils/supabase-error";
 import { mapAiError } from "@/lib/utils/map-ai-error";
-import { draftAtr, summarizePetition } from "@/services/ai.service";
+import {
+  draftAtr,
+  summarizePetition,
+  structureFieldNotes,
+  checkAtrCompleteness,
+} from "@/services/ai.service";
+import { loadGrievanceContext } from "@/services/grievance-context.service";
 import type { AiFeature, Database } from "@/types/database";
 
 type Client = SupabaseClient<Database>;
+
+export async function generateFieldNotes(
+  client: Client,
+  params: { fieldEnquiryId: string; requestedBy: string; notes: string },
+) {
+  const { data: enquiry, error } = await client
+    .from("field_enquiries")
+    .select("id, grievance_id, assigned_officer_id, status")
+    .eq("id", params.fieldEnquiryId)
+    .maybeSingle();
+  if (error) throw new ApiError("SERVICE_UNAVAILABLE", "Source unavailable.");
+  if (!enquiry || enquiry.assigned_officer_id !== params.requestedBy)
+    throw new ApiError("NOT_FOUND", "Assignment unavailable.");
+  if (!["assigned", "in_progress"].includes(enquiry.status))
+    throw new ApiError("CONFLICT", "Enquiry is already submitted.");
+  try {
+    const result = await structureFieldNotes({ officerNotes: params.notes });
+    await recordAiGeneration(client, {
+      grievanceId: enquiry.grievance_id,
+      feature: "field_note_structuring",
+      requestedBy: params.requestedBy,
+      model: result.metadata.model,
+      promptVersion: result.metadata.promptVersion,
+      inputRefs: { field_enquiry_id: enquiry.id, officer_notes: params.notes },
+      output: result.output,
+      generationTimeMs: result.metadata.generationTimeMs,
+      inputTokens: result.metadata.inputTokens,
+      outputTokens: result.metadata.outputTokens,
+    });
+    return result.output;
+  } catch (error) {
+    throw mapAiError(error);
+  }
+}
+
+export async function generateReviewCheck(
+  client: Client,
+  params: { atrReportId: string; requestedBy: string },
+) {
+  const report = await client
+    .from("atr_reports")
+    .select("grievance_id")
+    .eq("id", params.atrReportId)
+    .maybeSingle();
+  if (report.error) throw new ApiError("SERVICE_UNAVAILABLE", "Source unavailable.");
+  if (!report.data) throw new ApiError("NOT_FOUND", "ATR unavailable.");
+  const scope = await client.rpc("can_work_grievance", {
+    p_id: report.data.grievance_id,
+    p_role: "reviewer",
+  });
+  if (scope.error || !scope.data) throw new ApiError("FORBIDDEN", "Review unavailable.");
+  const context = await loadGrievanceContext(client, report.data.grievance_id);
+  const current = context.reports
+    .filter((r) => r.status === "submitted")
+    .sort(
+      (a, b) =>
+        (b.submitted_at ?? "").localeCompare(a.submitted_at ?? "") || b.id.localeCompare(a.id),
+    )[0];
+  if (
+    context.grievance.status !== "atr_submitted" ||
+    current?.id !== params.atrReportId ||
+    context.reviews.some((r) => r.atr_report_id === current.id)
+  )
+    throw new ApiError("CONFLICT", "ATR is no longer awaiting review.");
+  const limitations = [
+    "Evidence metadata only; photographs and documents have not been inspected by AI.",
+    ...(!context.visits.length ? ["No saved field observations; field enquiry is optional."] : []),
+    ...(!context.attachments.length ? ["No linked evidence."] : []),
+    ...(!context.actions.length ? ["No saved action records."] : []),
+  ];
+  try {
+    const result = await checkAtrCompleteness({
+      originalComplaintTe: context.grievance.original_complaint_te,
+      fieldFindings: context.visits.map((v) =>
+        [v.observations_te, v.cause_identified, v.action_recommended].filter(Boolean).join(" | "),
+      ),
+      atrDraftText: JSON.stringify(current),
+      actionRecords: context.actions.map((a) => a.description_te),
+      evidenceReferences: context.attachments.map((a) => a.id),
+      limitations,
+    });
+    await recordAiGeneration(client, {
+      grievanceId: context.grievance.id,
+      feature: "review_completeness_check",
+      requestedBy: params.requestedBy,
+      model: result.metadata.model,
+      promptVersion: result.metadata.promptVersion,
+      inputRefs: {
+        atr_report_id: current.id,
+        atr_updated_at: current.updated_at,
+        field_visit_ids: context.visits.map((v) => v.id),
+        action_record_ids: context.actions.map((a) => a.id),
+        attachment_ids: context.attachments.map((a) => a.id),
+        limitations,
+      },
+      output: result.output,
+      generationTimeMs: result.metadata.generationTimeMs,
+      inputTokens: result.metadata.inputTokens,
+      outputTokens: result.metadata.outputTokens,
+    });
+    return {
+      ...result.output,
+      sourceAtrId: current.id,
+      fieldVisitCount: context.visits.length,
+      actionCount: context.actions.length,
+      evidenceCount: context.attachments.length,
+    };
+  } catch (error) {
+    throw mapAiError(error);
+  }
+}
 
 async function recordAiGeneration(
   client: Client,
@@ -31,12 +148,16 @@ async function recordAiGeneration(
     input_refs: params.inputRefs,
     output: params.output,
     validation_passed: true,
+    generation_time_ms: params.generationTimeMs,
+    input_tokens: params.inputTokens,
+    output_tokens: params.outputTokens,
   });
 
-  // The officer already has a usable draft even if the trace record fails
-  // to save; log it instead of failing the whole request.
   if (error) {
-    console.error("Failed to record ai_generations entry:", error);
+    throw new ApiError(
+      "SERVICE_UNAVAILABLE",
+      "AI output could not be recorded. Please try again or continue manually.",
+    );
   }
 }
 
@@ -64,7 +185,9 @@ export async function generatePetitionSummary(
   const grievance = await loadGrievanceOrThrow(client, params.grievanceId);
 
   try {
-    const result = await summarizePetition({ originalComplaintTe: grievance.original_complaint_te });
+    const result = await summarizePetition({
+      originalComplaintTe: grievance.original_complaint_te,
+    });
 
     await recordAiGeneration(client, {
       grievanceId: params.grievanceId,
@@ -97,34 +220,22 @@ export async function generateAtrDraft(
   client: Client,
   params: { grievanceId: string; requestedBy: string },
 ) {
-  const grievance = await loadGrievanceOrThrow(client, params.grievanceId);
-
-  const [{ data: fieldEnquiries }, { data: actionRecords }] = await Promise.all([
-    client.from("field_enquiries").select("id").eq("grievance_id", params.grievanceId),
-    client.from("action_records").select("description_te").eq("grievance_id", params.grievanceId),
-  ]);
-
-  const fieldEnquiryIds = (fieldEnquiries ?? []).map((enquiry) => enquiry.id);
-  const { data: fieldVisits } =
-    fieldEnquiryIds.length > 0
-      ? await client
-          .from("field_visits")
-          .select("observations_te, cause_identified, action_recommended")
-          .in("field_enquiry_id", fieldEnquiryIds)
-      : { data: [] };
-
-  const fieldFindings = (fieldVisits ?? []).map((visit) =>
-    [visit.observations_te, visit.cause_identified, visit.action_recommended].filter(Boolean).join(" | "),
-  );
-  const actionDescriptions = (actionRecords ?? []).map((record) => record.description_te);
-
+  const context = await loadGrievanceContext(client, params.grievanceId);
   try {
     const result = await draftAtr({
-      originalComplaintTe: grievance.original_complaint_te,
-      fieldFindings,
-      actionRecords: actionDescriptions,
+      originalComplaintTe: context.grievance.original_complaint_te,
+      fieldFindings: context.visits.map((v) =>
+        [v.observations_te, v.cause_identified, v.action_recommended].filter(Boolean).join(" | "),
+      ),
+      actionRecords: context.actions.map((a) => a.description_te),
+      evidenceReferences: context.attachments.map((a) => a.id),
     });
-
+    if (
+      result.output.evidence_references.some(
+        (id) => !context.attachments.some((attachment) => attachment.id === id),
+      )
+    )
+      throw new ApiError("SERVICE_UNAVAILABLE", "AI evidence references could not be verified.");
     await recordAiGeneration(client, {
       grievanceId: params.grievanceId,
       feature: "atr_draft",
@@ -133,15 +244,15 @@ export async function generateAtrDraft(
       promptVersion: result.metadata.promptVersion,
       inputRefs: {
         grievance_id: params.grievanceId,
-        field_visit_count: fieldFindings.length,
-        action_record_count: actionDescriptions.length,
+        field_visit_ids: context.visits.map((v) => v.id),
+        action_record_ids: context.actions.map((a) => a.id),
+        attachment_ids: context.attachments.map((a) => a.id),
       },
       output: result.output,
       generationTimeMs: result.metadata.generationTimeMs,
       inputTokens: result.metadata.inputTokens,
       outputTokens: result.metadata.outputTokens,
     });
-
     return result.output;
   } catch (error) {
     throw mapAiError(error);

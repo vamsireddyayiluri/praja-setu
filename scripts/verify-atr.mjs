@@ -1,3 +1,4 @@
+import { saveFixtureDraft } from "./_workflow.mjs";
 // End-to-end smoke test of action records + ATR draft/submit against the
 // real Supabase project, signed in as the GRO demo account. Does not
 // exercise the AI-draft generation itself (that lives in application code,
@@ -28,7 +29,9 @@ async function signIn(email, password) {
 async function main() {
   const [, , groPassword, mpdoPassword, referenceNumber] = process.argv;
   if (!groPassword || !mpdoPassword) {
-    console.error("Usage: node scripts/verify-atr.mjs <gro-password> <mpdo-password> [reference-number]");
+    console.error(
+      "Usage: node scripts/verify-atr.mjs <gro-password> <mpdo-password> [reference-number]",
+    );
     process.exitCode = 1;
     return;
   }
@@ -42,7 +45,8 @@ async function main() {
     .select("id, status")
     .eq("reference_number", grievanceReference)
     .single();
-  if (grievanceError) throw new Error(`Could not read ${grievanceReference}: ${grievanceError.message}`);
+  if (grievanceError)
+    throw new Error(`Could not read ${grievanceReference}: ${grievanceError.message}`);
   console.log(`   Status: ${grievance.status}`);
 
   if (!["action_in_progress", "returned_for_action"].includes(grievance.status)) {
@@ -51,78 +55,45 @@ async function main() {
     );
   }
 
-  console.log("2. Recording a departmental action...");
-  const { data: actionRecord, error: actionError } = await gro
-    .from("action_records")
-    .insert({
-      grievance_id: grievance.id,
-      recorded_by: (await gro.auth.getUser()).data.user.id,
+  console.log("2. Recording a fictional departmental action through the checked RPC...");
+  const action = await gro.rpc("record_department_action", {
+    p_grievance_id: grievance.id,
+    p_content: {
       action_type: "action_taken",
-      description_te: "పూడిక తొలగించి కాలువను శుభ్రం చేయించాం.",
-      description_en: "Desilted and cleaned the drain.",
-    })
-    .select()
-    .single();
-  if (actionError) throw new Error(`Recording the action failed: ${actionError.message}`);
-  console.log(`   OK — action record ${actionRecord.id} recorded`);
-
-  console.log("3. Confirming the MPDO cannot record an action...");
+      description_te: "పూడిక తొలగించి కాలువను శుభ్రం చేశాం.",
+      description_en: "Fictional desilting completed.",
+    },
+  });
+  if (action.error) throw action.error;
+  console.log("3. Confirming MPDO cannot record the departmental action...");
   const mpdo = await signIn(MPDO_EMAIL, mpdoPassword);
-  const { error: wrongRoleError } = await mpdo.from("action_records").insert({
-    grievance_id: grievance.id,
-    recorded_by: (await mpdo.auth.getUser()).data.user.id,
-    action_type: "action_taken",
-    description_te: "test",
+  const denied = await mpdo.rpc("record_department_action", {
+    p_grievance_id: grievance.id,
+    p_content: { action_type: "action_taken", description_te: "test" },
   });
-  console.log(
-    wrongRoleError
-      ? `   OK — rejected as expected (RLS denied the insert)`
-      : "   UNEXPECTED: MPDO was allowed to record an action!",
-  );
-
-  console.log("4. Saving an ATR draft...");
-  const { data: draft, error: draftError } = await gro
-    .from("atr_reports")
-    .insert({
-      grievance_id: grievance.id,
-      prepared_by: (await gro.auth.getUser()).data.user.id,
-      complaint_summary_te: "కాలువలో పూడిక పేరుకుపోయిందని ఫిర్యాదు.",
-      actions_taken_te: "పూడిక తొలగించి కాలువను శుభ్రం చేయించాం.",
-      resolution_outcome_te: "నీటి ప్రవాహం పునరుద్ధరించబడింది.",
-      pending_actions: [],
-    })
-    .select()
-    .single();
-  if (draftError) throw new Error(`Saving the ATR draft failed: ${draftError.message}`);
-  console.log(`   OK — ATR draft ${draft.id} saved (status: ${draft.status})`);
-
-  console.log("5. Confirming an incomplete ATR cannot be submitted...");
-  const { data: incompleteDraft, error: incompleteError } = await gro
-    .from("atr_reports")
-    .insert({
-      grievance_id: grievance.id,
-      prepared_by: (await gro.auth.getUser()).data.user.id,
-    })
-    .select()
-    .single();
-  if (incompleteError) throw new Error(`Saving the incomplete draft failed: ${incompleteError.message}`);
-  const { error: incompleteSubmitError } = await gro.rpc("submit_atr_report", {
-    p_atr_report_id: incompleteDraft.id,
+  if (!denied.error) throw new Error("MPDO unexpectedly recorded an action");
+  console.log("4. Saving an incomplete fictional draft...");
+  let draft = await saveFixtureDraft(gro, grievance.id, {});
+  console.log("5. Confirming incomplete submission is rejected...");
+  const incomplete = await gro.rpc("submit_atr_report", {
+    p_atr_report_id: draft.id,
+    p_expected_updated_at: draft.updated_at,
   });
-  console.log(
-    incompleteSubmitError
-      ? `   OK — rejected as expected (${incompleteSubmitError.code}: ${incompleteSubmitError.message})`
-      : "   UNEXPECTED: an incomplete ATR was submitted!",
-  );
-  await gro.from("atr_reports").delete().eq("id", incompleteDraft.id);
-
-  console.log("6. Submitting the complete ATR...");
+  if (!incomplete.error || incomplete.error.code !== "P0001")
+    throw new Error("Incomplete ATR was not rejected by the expected business rule");
+  console.log("6. Saving and submitting the complete fictional ATR...");
+  draft = await saveFixtureDraft(gro, grievance.id, {
+    complaint_summary_te: "కాలువలో పూడిక పేరుకుపోయింది.",
+    actions_taken_te: "పూడిక తొలగించాం.",
+    resolution_outcome_te: "నీటి ప్రవాహం పునరుద్ధరించాం.",
+    pending_actions: [],
+  });
   const { data: submitted, error: submitError } = await gro.rpc("submit_atr_report", {
     p_atr_report_id: draft.id,
+    p_expected_updated_at: draft.updated_at,
   });
-  if (submitError) throw new Error(`submit_atr_report failed: ${submitError.message}`);
-  console.log(`   OK — ATR status is now "${submitted.status}"`);
-
+  if (submitError) throw submitError;
+  if (submitted.status !== "submitted") throw new Error("ATR was not submitted");
   const { data: afterGrievance, error: afterError } = await gro
     .from("grievances")
     .select("status")

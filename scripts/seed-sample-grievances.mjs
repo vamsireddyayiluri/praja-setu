@@ -40,14 +40,24 @@ const SAMPLE_GRIEVANCES = [
     source: "demo_seed",
     applicant_name: "Ramulu (fictional)",
     applicant_phone: "9000000002",
-    original_complaint_te:
-      "మా పంచాయతీ పరిధిలోని కాలువ గోడ పగిలిపోయి, వర్షం వచ్చినప్పుడు నీరు ఇళ్లలోకి వస్తోంది.",
+    original_complaint_te: "మా పంచాయతీ పరిధిలోని కాలువ గోడ పగిలిపోయి, వర్షం వచ్చినప్పుడు నీరు ఇళ్లలోకి వస్తోంది.",
     mandal_id: MANDAL_ID,
     gram_panchayat_id: GRAM_PANCHAYAT_2,
     issue_category: "Damaged drainage infrastructure",
     asset_type: "drain",
   },
 ];
+
+for (const [index, scenario] of ["SUCCESS", "RETURN", "REJECT"].entries()) {
+  SAMPLE_GRIEVANCES.push({
+    ...SAMPLE_GRIEVANCES[0],
+    reference_number: "DEMO-KP-" + scenario,
+    applicant_name: "Fictional Kenpath resident " + (index + 1),
+    registered_at: new Date(Date.now() - (index + 1) * DAY_MS).toISOString(),
+    due_at: new Date(Date.now() + (index === 1 ? -1 : index + 1) * DAY_MS).toISOString(),
+    source: "kenpath_fictional_demo",
+  });
+}
 
 async function main() {
   for (const grievance of SAMPLE_GRIEVANCES) {

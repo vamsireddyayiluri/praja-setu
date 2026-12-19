@@ -1,4 +1,5 @@
 "use client";
+import { errorLabel } from "@/i18n/labels";
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -29,7 +30,7 @@ export function FieldEnquiryAssignmentForm({
   grievanceId: string;
   officerOptions: Option[];
 }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const router = useRouter();
   const [assignedOfficerId, setAssignedOfficerId] = useState("");
   const [instructions, setInstructions] = useState("");
@@ -57,12 +58,14 @@ export function FieldEnquiryAssignmentForm({
       });
       const json = await response.json();
       if (!response.ok || !json.success) {
-        throw new Error(json.error?.message ?? "Failed to assign field enquiry.");
+        throw new Error(errorLabel(json.error?.code, locale));
       }
       router.refresh();
     } catch (submitError) {
       setError(
-        submitError instanceof Error ? submitError.message : "Failed to assign field enquiry.",
+        submitError instanceof Error && submitError.name === "Error"
+          ? submitError.message
+          : errorLabel("INTERNAL_ERROR", locale),
       );
     } finally {
       setIsSubmitting(false);
@@ -77,9 +80,16 @@ export function FieldEnquiryAssignmentForm({
       <CardContent>
         <form className="flex flex-col gap-3" onSubmit={handleSubmit}>
           <div className="flex flex-col gap-1.5">
-            <Label>{t("fieldEnquiries.officerLabel")}</Label>
-            <Select value={assignedOfficerId} onValueChange={(value) => setAssignedOfficerId(value ?? "")}>
-              <SelectTrigger className="w-full">
+            <Label htmlFor="assign-field-officer">{t("fieldEnquiries.officerLabel")}</Label>
+            <Select
+              value={assignedOfficerId}
+              onValueChange={(value) => setAssignedOfficerId(value ?? "")}
+            >
+              <SelectTrigger
+                id="assign-field-officer"
+                aria-label={t("fieldEnquiries.officerLabel")}
+                className="w-full"
+              >
                 <SelectValue placeholder={t("fieldEnquiries.officerLabel")} />
               </SelectTrigger>
               <SelectContent>

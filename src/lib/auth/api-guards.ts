@@ -10,7 +10,7 @@ import type { AppRole } from "@/types/database";
  */
 export async function requireApiUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();
-  if (!user) {
+  if (!user || !user.isActive) {
     throw new ApiError("UNAUTHENTICATED", "Sign in required.");
   }
   return user;

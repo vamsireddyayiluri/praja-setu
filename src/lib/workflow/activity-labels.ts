@@ -28,6 +28,10 @@ const ACTIVITY_TYPE_META: Record<string, { icon: LucideIcon; labelKey: Translati
   field_enquiry_assigned: { icon: ClipboardList, labelKey: "activity.fieldEnquiryAssigned" },
   field_visit_submitted: { icon: MapPin, labelKey: "activity.fieldVisitSubmitted" },
   atr_submitted: { icon: FileText, labelKey: "activity.atrSubmitted" },
+  atr_created: { icon: FileText, labelKey: "activity.atrCreated" },
+  action_taken: { icon: CheckCircle2, labelKey: "activity.actionTaken" },
+  interim_reply: { icon: FileText, labelKey: "activity.interimReply" },
+  evidence_uploaded: { icon: FileText, labelKey: "activity.evidenceUploaded" },
   summary_updated: { icon: Pencil, labelKey: "activity.summaryUpdated" },
   review_decision_approved: { icon: CheckCircle2, labelKey: "activity.reviewApproved" },
   review_decision_rejected: { icon: XCircle, labelKey: "activity.reviewRejected" },
@@ -46,10 +50,7 @@ export function getActivityIcon(actionType: string): LucideIcon {
  * yet in the map above, so new/unanticipated values never render as raw
  * identifiers with underscores.
  */
-export function getActivityLabel(
-  actionType: string,
-  t: (key: TranslationKey) => string,
-): string {
+export function getActivityLabel(actionType: string, t: (key: TranslationKey) => string): string {
   const meta = ACTIVITY_TYPE_META[actionType];
   if (meta) {
     return t(meta.labelKey);

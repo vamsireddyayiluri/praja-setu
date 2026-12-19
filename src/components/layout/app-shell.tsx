@@ -6,6 +6,7 @@ import { TopBar } from "@/components/layout/top-bar";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useLocale } from "@/i18n/locale-context";
 import type { AppRole } from "@/types/database";
+import { ROLE_LABELS } from "@/config/roles";
 
 export function AppShell({
   fullName,
@@ -17,13 +18,14 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
 
   return (
     <div className="flex min-h-screen">
       <aside className="hidden w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground lg:flex">
         <div className="flex h-14 items-center px-4 text-lg font-semibold">{t("app.name")}</div>
         <SidebarNav roles={roles} />
+        <div className="mt-auto border-t border-sidebar-border p-4 text-sm"><p className="font-medium">{fullName}</p><p className="mt-1 text-xs text-sidebar-foreground/75">{roles.map((role) => ROLE_LABELS[role][locale]).join(" · ")}</p></div>
       </aside>
 
       <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>

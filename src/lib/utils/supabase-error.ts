@@ -13,6 +13,9 @@ import { ApiError } from "@/lib/utils/api-response";
  */
 export function mapSupabaseRpcError(error: PostgrestError): ApiError {
   switch (error.code) {
+    case "40001":
+    case "23505":
+      return new ApiError("CONFLICT", "The record changed. Reload and try again.");
     case "42501":
       return new ApiError("FORBIDDEN", error.message);
     case "P0002":

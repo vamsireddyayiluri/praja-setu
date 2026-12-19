@@ -11,11 +11,7 @@
  * in supabase/migrations/ have been applied, to keep it authoritative.
  */
 
-export type AppRole =
-  | "mpdo"
-  | "departmental_gro"
-  | "panchayat_secretary"
-  | "reviewer";
+export type AppRole = "mpdo" | "departmental_gro" | "panchayat_secretary" | "reviewer";
 
 export type GrievanceStatus =
   | "registered"
@@ -35,11 +31,7 @@ export type FieldEnquiryStatus = "assigned" | "in_progress" | "submitted" | "can
 export type ActionRecordType = "action_taken" | "interim_reply";
 export type AtrStatus = "draft" | "submitted";
 export type ReviewDecisionType =
-  | "approved"
-  | "rejected"
-  | "returned_for_action"
-  | "transferred"
-  | "escalated";
+  "approved" | "rejected" | "returned_for_action" | "transferred" | "escalated";
 export type AttachmentEntityType = "grievance" | "field_visit" | "action_record" | "atr_report";
 export type AiFeature =
   | "petition_summary"
@@ -442,8 +434,47 @@ export interface Database {
         Relationships: [];
       };
     };
-    Views: Record<string, never>;
+    Views: {
+      grievance_queue: {
+        Row: Pick<
+          Database["public"]["Tables"]["grievances"]["Row"],
+          | "id"
+          | "reference_number"
+          | "issue_category"
+          | "status"
+          | "registered_at"
+          | "due_at"
+          | "assigned_gro_id"
+          | "updated_at"
+        > & {
+          village_name: string | null;
+          village_name_te: string | null;
+          assigned_name: string | null;
+          review_submitted_at: string | null;
+          last_reviewed_at: string | null;
+          has_own_draft: boolean;
+        };
+        Relationships: [];
+      };
+    };
     Functions: {
+      can_work_grievance: { Args: { p_id: string; p_role: AppRole }; Returns: boolean };
+      record_department_action: {
+        Args: { p_grievance_id: string; p_content: Record<string, unknown> };
+        Returns: Database["public"]["Tables"]["action_records"]["Row"];
+      };
+      save_atr_draft: {
+        Args: {
+          p_grievance_id: string;
+          p_content: Record<string, unknown>;
+          p_expected_updated_at?: string | null;
+        };
+        Returns: Database["public"]["Tables"]["atr_reports"]["Row"];
+      };
+      record_evidence: {
+        Args: { p_content: Record<string, unknown> };
+        Returns: Database["public"]["Tables"]["attachments"]["Row"];
+      };
       has_role: {
         Args: { _role: AppRole };
         Returns: boolean;
@@ -488,7 +519,7 @@ export interface Database {
         Returns: Database["public"]["Tables"]["field_visits"]["Row"];
       };
       submit_atr_report: {
-        Args: { p_atr_report_id: string };
+        Args: { p_atr_report_id: string; p_expected_updated_at?: string | null };
         Returns: Database["public"]["Tables"]["atr_reports"]["Row"];
       };
       update_grievance_summary: {

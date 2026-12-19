@@ -1,4 +1,5 @@
 "use client";
+import { errorLabel } from "@/i18n/labels";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -37,7 +38,7 @@ export function WorkflowActions({
   currentStatus: GrievanceStatus;
   actorRoles: AppRole[];
 }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const router = useRouter();
   const [pendingRule, setPendingRule] = useState<TransitionRule | null>(null);
   const [description, setDescription] = useState("");
@@ -58,14 +59,18 @@ export function WorkflowActions({
       });
       const json = await response.json();
       if (!response.ok || !json.success) {
-        throw new Error(json.error?.message ?? "Failed to update status.");
+        throw new Error(errorLabel(json.error?.code, locale));
       }
       setPendingRule(null);
       setDescription("");
       setDestination("");
       router.refresh();
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Failed to update status.");
+      setError(
+        submitError instanceof Error && submitError.name === "Error"
+          ? submitError.message
+          : errorLabel("INTERNAL_ERROR", locale),
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -87,7 +92,7 @@ export function WorkflowActions({
           <CardTitle className="text-base">{t("grievances.actionsTitle")}</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">{t("grievances.noActionsAvailable")}</p>
+          <p className="text-muted-foreground text-sm">{t("grievances.noActionsAvailable")}</p>
         </CardContent>
       </Card>
     );
@@ -114,7 +119,7 @@ export function WorkflowActions({
         </div>
 
         {pendingRule ? (
-          <div className="flex flex-col gap-3 rounded-lg border border-border p-3">
+          <div className="border-border flex flex-col gap-3 rounded-lg border p-3">
             <p className="text-sm font-medium">
               {getTransitionLabel(currentStatus, pendingRule.to, t)}
             </p>

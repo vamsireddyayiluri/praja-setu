@@ -1,6 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { getActivityIcon, getActivityLabel } from "@/lib/workflow/activity-labels";
+import { formatIstDate } from "@/lib/utils/date";
 import { formatStatusLabel } from "@/lib/utils/format-status";
 import { translate, type Locale } from "@/i18n/translations";
 
@@ -50,14 +51,14 @@ export function ActivityTimeline({ entries, locale }: { entries: ActivityLogEntr
                       <span className="font-medium">{getActivityLabel(entry.actionType, t)}</span>
                       {entry.previousStatus && entry.newStatus ? (
                         <span className="flex items-center gap-1 text-xs">
-                          <Badge variant="outline">{formatStatusLabel(entry.previousStatus)}</Badge>
+                          <Badge variant="outline">{formatStatusLabel(entry.previousStatus, locale)}</Badge>
                           <span aria-hidden="true">&rarr;</span>
-                          <Badge variant="outline">{formatStatusLabel(entry.newStatus)}</Badge>
+                          <Badge variant="outline">{formatStatusLabel(entry.newStatus, locale)}</Badge>
                         </span>
                       ) : null}
                     </div>
                     <div className="flex flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground">
-                      <span>{new Date(entry.createdAt).toLocaleString()}</span>
+                      <span>{formatIstDate(entry.createdAt, locale, true)}</span>
                       {entry.actorName ? <span>&middot; {entry.actorName}</span> : null}
                     </div>
                     {entry.description ? (

@@ -1,4 +1,5 @@
 "use client";
+import { errorLabel, wording } from "@/i18n/labels";
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -12,7 +13,7 @@ import { useLocale } from "@/i18n/locale-context";
 import { createClient } from "@/lib/supabase/client";
 
 export function LoginForm({ supabaseConfigured }: { supabaseConfigured: boolean }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -32,14 +33,20 @@ export function LoginForm({ supabaseConfigured }: { supabaseConfigured: boolean 
       });
 
       if (signInError) {
-        setError(signInError.message);
+        setError(
+          wording(
+            locale,
+            "ఇమెయిల్, పాస్‌వర్డ్ తనిఖీ చేయండి. ఖాతా సక్రియంగా ఉందో నిర్వాహకుడిని అడగండి.",
+            "Check your email and password. Ask the administrator whether your account is active.",
+          ),
+        );
         return;
       }
 
       router.replace("/dashboard");
       router.refresh();
     } catch {
-      setError("Something went wrong while signing in. Please try again.");
+      setError(errorLabel("SERVICE_UNAVAILABLE", locale));
     } finally {
       setIsSubmitting(false);
     }
@@ -100,7 +107,7 @@ export function LoginForm({ supabaseConfigured }: { supabaseConfigured: boolean 
           </Button>
         </form>
 
-        <p className="text-center text-xs text-muted-foreground">{t("login.prototypeNotice")}</p>
+        <p className="text-muted-foreground text-center text-xs">{t("login.prototypeNotice")}</p>
       </CardContent>
     </Card>
   );

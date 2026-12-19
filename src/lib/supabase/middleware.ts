@@ -41,9 +41,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
         cookiesToSet.forEach(({ name, value, options }) =>
           supabaseResponse.cookies.set(name, value, options),
         );
-        Object.entries(headers).forEach(([key, value]) =>
-          supabaseResponse.headers.set(key, value),
-        );
+        Object.entries(headers).forEach(([key, value]) => supabaseResponse.headers.set(key, value));
       },
     },
   });
@@ -56,6 +54,21 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   const user = data?.claims;
 
   if (!user && !isPublicPath(request.nextUrl.pathname)) {
+    if (request.nextUrl.pathname.startsWith("/api/")) {
+      const english = request.cookies.get("prajasetu_locale")?.value === "en";
+      const response = NextResponse.json(
+        {
+          success: false,
+          error: {
+            code: "UNAUTHENTICATED",
+            message: english ? "Please sign in again." : "దయచేసి మళ్లీ ప్రవేశించండి.",
+          },
+        },
+        { status: 401, headers: { "Cache-Control": "private, no-store" } },
+      );
+      for (const cookie of supabaseResponse.cookies.getAll()) response.cookies.set(cookie);
+      return response;
+    }
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);

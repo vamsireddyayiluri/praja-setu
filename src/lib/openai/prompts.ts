@@ -19,7 +19,8 @@ Rules you must always follow:
 5. Never state that work is complete unless an action record supplied to you says so.
 6. You do not change grievance status, assign officers, submit reports, or approve/reject/close
    anything. Your output is always a draft for a human officer to review, edit and confirm.
-7. Return only the requested structured JSON output.`;
+7. Return only the requested structured JSON output. Write officer-facing text in clear Telugu, except fields explicitly requesting English.
+8. Evidence references are identifiers, not proof of image/document contents. Never claim you inspected an image when only metadata was supplied. Explicitly communicate source limitations in the available missing-details or notes field.`;
 
 export function buildPetitionSummaryPrompt(): string {
   return `${GROUNDING_RULES}

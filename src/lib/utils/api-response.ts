@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
+import { getServerLocale } from "@/i18n/get-server-locale";
+import { errorLabel } from "@/i18n/labels";
 
 /**
  * Consistent API response envelope, matching
@@ -60,17 +62,16 @@ export function apiError(code: ApiErrorCode, message: string, details?: unknown)
  * database internals, stack traces or secrets to the client; unexpected
  * errors are logged server-side and returned as a generic INTERNAL_ERROR.
  */
-export function apiErrorFromException(error: unknown) {
+export async function apiErrorFromException(error: unknown) {
+  const locale = await getServerLocale().catch(() => "te" as const);
   if (error instanceof ApiError) {
-    return apiError(error.code, error.message, error.details);
+    return apiError(error.code, errorLabel(error.code, locale));
   }
 
   if (error instanceof ZodError) {
-    return apiError("VALIDATION_FAILED", "Request validation failed.", {
-      issues: error.issues,
-    });
+    return apiError("VALIDATION_FAILED", errorLabel("VALIDATION_FAILED", locale));
   }
 
   console.error("Unhandled API error:", error);
-  return apiError("INTERNAL_ERROR", "An unexpected error occurred.");
+  return apiError("INTERNAL_ERROR", errorLabel("INTERNAL_ERROR", locale));
 }

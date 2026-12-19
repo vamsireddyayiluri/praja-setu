@@ -53,8 +53,17 @@ async function main() {
     );
   }
 
+  const version = await supabase.rpc("workflow_schema_version");
+  if (version.error || version.data !== 16) {
+    allOk = false;
+    console.error(
+      "Workflow schema 0016 is not confirmed. Apply and verify the numbered migrations in an isolated environment first.",
+    );
+  }
   if (allOk) {
-    console.log("\nAll expected tables are reachable. Migrations look applied.");
+    console.log(
+      "\nAll expected tables are reachable and schema version 16 is reported. This does not independently audit effective grants or RLS policies.",
+    );
     console.log("Next: run `npm run demo:accounts` to create demo officer accounts.");
   } else {
     console.log(

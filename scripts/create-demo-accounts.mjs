@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 // Creates (or updates) four fictional demo officer accounts and their
 // profiles, one per PrajaSetu role, using the Supabase Admin API. Safe to
 // re-run: existing users are detected by email and only their profile is
@@ -46,8 +47,7 @@ const DEMO_ACCOUNTS = [
 ];
 
 function randomPassword() {
-  const random = () => Math.random().toString(36).slice(2, 10);
-  return `Pj-${random()}-${random()}!1`;
+  return `Pj-${randomBytes(18).toString("base64url")}!1`;
 }
 
 async function findUserByEmail(email) {

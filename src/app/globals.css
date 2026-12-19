@@ -49,7 +49,7 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
+  --background: oklch(0.975 0.005 255);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
@@ -125,8 +125,24 @@
   }
   body {
     @apply bg-background text-foreground;
+    line-height: 1.6;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
   html {
     @apply font-sans;
+  }
+}
+
+@layer base {
+  [data-slot="button"] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  input:not([type="checkbox"]),
+  select {
+    min-height: 44px;
   }
 }

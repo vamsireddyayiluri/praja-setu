@@ -172,6 +172,7 @@ export async function draftAtr(input: {
   originalComplaintTe: string;
   fieldFindings: string[];
   actionRecords: string[];
+  evidenceReferences?: string[];
 }): Promise<AiGenerationResult<AtrDraftOutput>> {
   return runStructuredCompletion({
     schema: atrDraftSchema,
@@ -181,6 +182,7 @@ export async function draftAtr(input: {
       original_complaint_te: input.originalComplaintTe,
       field_findings: input.fieldFindings,
       action_records: input.actionRecords,
+      evidence_references: input.evidenceReferences ?? [],
     }),
   });
 }
@@ -189,6 +191,9 @@ export async function checkAtrCompleteness(input: {
   originalComplaintTe: string;
   fieldFindings: string[];
   atrDraftText: string;
+  actionRecords?: string[];
+  evidenceReferences?: string[];
+  limitations?: string[];
 }): Promise<AiGenerationResult<ReviewCompletenessCheckOutput>> {
   return runStructuredCompletion({
     schema: reviewCompletenessCheckSchema,
@@ -198,6 +203,9 @@ export async function checkAtrCompleteness(input: {
       original_complaint_te: input.originalComplaintTe,
       field_findings: input.fieldFindings,
       atr_draft: input.atrDraftText,
+      action_records: input.actionRecords ?? [],
+      evidence_references: input.evidenceReferences ?? [],
+      limitations: input.limitations ?? [],
     }),
   });
 }

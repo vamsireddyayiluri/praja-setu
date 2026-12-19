@@ -17,6 +17,7 @@
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "db:verify": "node scripts/verify-migrations.mjs",
+    "db:bundle": "node scripts/build-migration-bundle.mjs",
     "demo:accounts": "node scripts/create-demo-accounts.mjs",
     "demo:grievances": "node scripts/seed-sample-grievances.mjs",
     "workflow:verify": "node scripts/verify-workflow.mjs",

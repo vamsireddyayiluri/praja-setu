@@ -1,3 +1,4 @@
+import { saveFixtureDraft } from "./_workflow.mjs";
 // End-to-end smoke test of the review decision RPC against the real
 // Supabase project, signed in as the Reviewer demo account. Exercises
 // approve, the reason/destination guards, and the rejected ->
@@ -26,7 +27,9 @@ async function signIn(email, password) {
 async function main() {
   const [, , groPassword, reviewerPassword, referenceNumber] = process.argv;
   if (!groPassword || !reviewerPassword) {
-    console.error("Usage: node scripts/verify-review.mjs <gro-password> <reviewer-password> [reference-number]");
+    console.error(
+      "Usage: node scripts/verify-review.mjs <gro-password> <reviewer-password> [reference-number]",
+    );
     process.exitCode = 1;
     return;
   }
@@ -40,7 +43,8 @@ async function main() {
     .select("id, status")
     .eq("reference_number", grievanceReference)
     .single();
-  if (grievanceError) throw new Error(`Could not read ${grievanceReference}: ${grievanceError.message}`);
+  if (grievanceError)
+    throw new Error(`Could not read ${grievanceReference}: ${grievanceError.message}`);
   console.log(`   Status: ${grievance.status}`);
 
   let atrReportId;
@@ -56,23 +60,21 @@ async function main() {
     if (atrError) throw new Error(`Could not find the submitted ATR: ${atrError.message}`);
     atrReportId = atr.id;
     console.log(`   Reusing already-submitted ATR ${atrReportId}`);
-  } else if (grievance.status === "action_in_progress" || grievance.status === "returned_for_action") {
+  } else if (
+    grievance.status === "action_in_progress" ||
+    grievance.status === "returned_for_action"
+  ) {
     console.log("   Preparing and submitting a fresh ATR first...");
-    const { data: draft, error: draftError } = await gro
-      .from("atr_reports")
-      .insert({
-        grievance_id: grievance.id,
-        prepared_by: (await gro.auth.getUser()).data.user.id,
-        complaint_summary_te: "కాలువలో చెత్త పేరుకుపోయిందని ఫిర్యాదు.",
-        actions_taken_te: "చెత్తను తొలగించి కాలువను శుభ్రం చేయించాం.",
-        resolution_outcome_te: "దుర్వాసన తొలగి నీటి ప్రవాహం సాధారణంగా మారింది.",
-        pending_actions: [],
-      })
-      .select()
-      .single();
-    if (draftError) throw new Error(`Saving the ATR draft failed: ${draftError.message}`);
-
-    const { error: submitError } = await gro.rpc("submit_atr_report", { p_atr_report_id: draft.id });
+    const draft = await saveFixtureDraft(gro, grievance.id, {
+      complaint_summary_te: "కాలువలో చెత్త పేరుకుపోయింది.",
+      actions_taken_te: "చెత్త తొలగించాం.",
+      resolution_outcome_te: "నీటి ప్రవాహాన్ని పరిశీలించాం.",
+      pending_actions: [],
+    });
+    const { error: submitError } = await gro.rpc("submit_atr_report", {
+      p_atr_report_id: draft.id,
+      p_expected_updated_at: draft.updated_at,
+    });
     if (submitError) throw new Error(`submit_atr_report failed: ${submitError.message}`);
     atrReportId = draft.id;
     console.log(`   OK — ATR ${atrReportId} submitted, grievance is now atr_submitted`);
@@ -123,9 +125,13 @@ async function main() {
     .eq("id", grievance.id)
     .single();
   if (afterError) throw new Error(`Could not re-read grievance status: ${afterError.message}`);
-  console.log(`   Grievance status is now "${afterGrievance.status}" (expected returned_for_action)`);
+  console.log(
+    `   Grievance status is now "${afterGrievance.status}" (expected returned_for_action)`,
+  );
 
-  console.log("7. Confirming a second decision on the same ATR is rejected (no longer atr_submitted)...");
+  console.log(
+    "7. Confirming a second decision on the same ATR is rejected (no longer atr_submitted)...",
+  );
   const { error: secondDecisionError } = await reviewer.rpc("record_review_decision", {
     p_atr_report_id: atrReportId,
     p_decision: "approved",
@@ -136,6 +142,13 @@ async function main() {
       : "   UNEXPECTED: a second decision was accepted!",
   );
 
+  if (
+    !missingReasonError ||
+    !wrongRoleError ||
+    !secondDecisionError ||
+    afterGrievance.status !== "returned_for_action"
+  )
+    throw new Error("A review guard or outcome check failed");
   console.log("\nReview decision verification complete.");
 }
 

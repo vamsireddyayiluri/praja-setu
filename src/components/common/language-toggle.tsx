@@ -11,7 +11,7 @@ export function LanguageToggle() {
     <div
       role="group"
       aria-label={t("common.language")}
-      className="inline-flex items-center rounded-md border border-border p-0.5"
+      className="border-border inline-flex items-center rounded-md border p-0.5"
     >
       <Button
         type="button"
@@ -19,7 +19,7 @@ export function LanguageToggle() {
         variant="ghost"
         aria-pressed={locale === "te"}
         onClick={() => setLocale("te")}
-        className={cn("h-7 px-2 text-xs", locale === "te" && "bg-secondary font-semibold")}
+        className={cn("min-h-11 px-3 text-sm", locale === "te" && "bg-secondary font-semibold")}
       >
         తెలుగు
       </Button>
@@ -29,7 +29,7 @@ export function LanguageToggle() {
         variant="ghost"
         aria-pressed={locale === "en"}
         onClick={() => setLocale("en")}
-        className={cn("h-7 px-2 text-xs", locale === "en" && "bg-secondary font-semibold")}
+        className={cn("min-h-11 px-3 text-sm", locale === "en" && "bg-secondary font-semibold")}
       >
         EN
       </Button>
