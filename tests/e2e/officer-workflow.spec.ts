@@ -177,7 +177,11 @@ test.describe("Fictional officer journey on disposable Supabase", () => {
     await secretary.locator("#evidence-file").setInputFiles(file);
     await secretary.getByRole("button", { name: "Submit report", exact: true }).click();
     await expect(secretary.getByRole("button", { name: "Retry evidence upload" })).toBeVisible();
-    await expect(secretary.getByRole("alert")).toBeVisible();
+    await expect(
+      secretary
+        .getByRole("alert")
+        .filter({ hasText: "The action could not be completed" }),
+    ).toBeVisible();
     await secretary.reload();
     await expect(
       secretary.getByText("This field enquiry has already been submitted.", { exact: true }),
@@ -215,7 +219,9 @@ test.describe("Fictional officer journey on disposable Supabase", () => {
     );
     await gro.getByRole("button", { name: "Generate AI draft" }).click();
     expect((await draftFailure).status()).toBe(503);
-    await expect(gro.getByRole("alert")).toBeVisible();
+    await expect(
+      gro.getByRole("alert").filter({ hasText: "AI assistance is currently" }),
+    ).toBeVisible();
     let draft = await post(gro, `/api/grievances/${id}/atr`, {
       actionsTakenTe: "పూడిక తొలగించాం.",
       resolutionOutcomeTe: "నీటి ప్రవాహం పునరుద్ధరించాం.",
@@ -229,7 +235,9 @@ test.describe("Fictional officer journey on disposable Supabase", () => {
     );
     await reviewer.getByRole("button", { name: "Check for gaps with AI" }).click();
     expect((await reviewFailure).status()).toBe(503);
-    await expect(reviewer.getByRole("alert")).toBeVisible();
+    await expect(
+      reviewer.getByRole("alert").filter({ hasText: "Assistance is unavailable" }),
+    ).toBeVisible();
     const noReason = await reviewer.request.post(`/api/atr-reports/${draft.id}/review`, {
       data: { decision: "returned_for_action" },
     });
