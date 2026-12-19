@@ -4,7 +4,7 @@ import { zodResponseFormat } from "openai/helpers/zod";
 import type { z } from "zod";
 import { isOpenAiConfigured, getOpenAiConfig } from "@/config/env";
 import { getOpenAIClient } from "@/lib/openai/client";
-import { PROMPT_VERSIONS } from "@/lib/openai/config";
+import { PROMPT_VERSIONS, toStructuredOutputSchemaName } from "@/lib/openai/config";
 import {
   buildAtrDraftPrompt,
   buildClassificationSupportPrompt,
@@ -47,12 +47,12 @@ import {
 
 async function runStructuredCompletion<TSchema extends z.ZodTypeAny>({
   schema,
-  schemaName,
+  promptVersion,
   systemPrompt,
   userContent,
 }: {
   schema: TSchema;
-  schemaName: string;
+  promptVersion: string;
   systemPrompt: string;
   userContent: string;
 }): Promise<AiGenerationResult<z.infer<TSchema>>> {
@@ -74,7 +74,7 @@ async function runStructuredCompletion<TSchema extends z.ZodTypeAny>({
         { role: "system", content: systemPrompt },
         { role: "user", content: userContent },
       ],
-      response_format: zodResponseFormat(schema, schemaName),
+      response_format: zodResponseFormat(schema, toStructuredOutputSchemaName(promptVersion)),
     });
 
     const choice = completion.choices[0];
@@ -102,7 +102,7 @@ async function runStructuredCompletion<TSchema extends z.ZodTypeAny>({
       output: validation.data,
       metadata: {
         model,
-        promptVersion: schemaName,
+        promptVersion,
         generationTimeMs: Date.now() - startedAt,
         inputTokens: completion.usage?.prompt_tokens ?? null,
         outputTokens: completion.usage?.completion_tokens ?? null,
@@ -136,7 +136,7 @@ export async function summarizePetition(input: {
 }): Promise<AiGenerationResult<PetitionSummaryOutput>> {
   return runStructuredCompletion({
     schema: petitionSummarySchema,
-    schemaName: PROMPT_VERSIONS.petitionSummary,
+    promptVersion: PROMPT_VERSIONS.petitionSummary,
     systemPrompt: buildPetitionSummaryPrompt(),
     userContent: JSON.stringify({ original_complaint_te: input.originalComplaintTe }),
   });
@@ -148,7 +148,7 @@ export async function suggestClassification(input: {
 }): Promise<AiGenerationResult<ClassificationSupportOutput>> {
   return runStructuredCompletion({
     schema: classificationSupportSchema,
-    schemaName: PROMPT_VERSIONS.classificationSupport,
+    promptVersion: PROMPT_VERSIONS.classificationSupport,
     systemPrompt: buildClassificationSupportPrompt(),
     userContent: JSON.stringify({
       original_complaint_te: input.originalComplaintTe,
@@ -162,7 +162,7 @@ export async function structureFieldNotes(input: {
 }): Promise<AiGenerationResult<FieldNoteStructuringOutput>> {
   return runStructuredCompletion({
     schema: fieldNoteStructuringSchema,
-    schemaName: PROMPT_VERSIONS.fieldNoteStructuring,
+    promptVersion: PROMPT_VERSIONS.fieldNoteStructuring,
     systemPrompt: buildFieldNoteStructuringPrompt(),
     userContent: JSON.stringify({ officer_notes: input.officerNotes }),
   });
@@ -176,7 +176,7 @@ export async function draftAtr(input: {
 }): Promise<AiGenerationResult<AtrDraftOutput>> {
   return runStructuredCompletion({
     schema: atrDraftSchema,
-    schemaName: PROMPT_VERSIONS.atrDraft,
+    promptVersion: PROMPT_VERSIONS.atrDraft,
     systemPrompt: buildAtrDraftPrompt(),
     userContent: JSON.stringify({
       original_complaint_te: input.originalComplaintTe,
@@ -197,7 +197,7 @@ export async function checkAtrCompleteness(input: {
 }): Promise<AiGenerationResult<ReviewCompletenessCheckOutput>> {
   return runStructuredCompletion({
     schema: reviewCompletenessCheckSchema,
-    schemaName: PROMPT_VERSIONS.reviewCompletenessCheck,
+    promptVersion: PROMPT_VERSIONS.reviewCompletenessCheck,
     systemPrompt: buildReviewCompletenessCheckPrompt(),
     userContent: JSON.stringify({
       original_complaint_te: input.originalComplaintTe,

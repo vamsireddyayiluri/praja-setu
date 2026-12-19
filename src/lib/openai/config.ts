@@ -24,3 +24,7 @@ export const PROMPT_VERSIONS = {
   atrDraft: "atr-draft.v1",
   reviewCompletenessCheck: "review-completeness-check.v1",
 } as const;
+
+export function toStructuredOutputSchemaName(promptVersion: string): string {
+  return promptVersion.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 64);
+}
